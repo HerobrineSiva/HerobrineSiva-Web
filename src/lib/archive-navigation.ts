@@ -4,6 +4,7 @@ export const archiveSections = [
   { slug: "build", label: "BUILD" },
   { slug: "projects", label: "PROJECTS" },
   { slug: "achievements", label: "ACHIEVEMENTS" },
+  { slug: "certificates", label: "CERTIFICATES" },
   { slug: "knowledge", label: "KNOWLEDGE" },
   { slug: "missions", label: "MISSIONS" },
   { slug: "resume-lab", label: "RESUME LAB" },
