@@ -14,11 +14,11 @@ export function FeatureAreaCard({ area, index }: FeatureAreaCardProps) {
       <span className="landing-area-card__index" aria-hidden="true">
         0{index}
       </span>
-      <span className="landing-area-card__status">IN PREPARATION</span>
+      <span className="landing-area-card__status">{area.status}</span>
       <h3>{area.label}</h3>
       <p>{area.description}</p>
       <span className="landing-area-card__action">
-        Open placeholder <span aria-hidden="true">→</span>
+        {area.actionLabel} <span aria-hidden="true">→</span>
       </span>
     </Link>
   );

@@ -2,6 +2,7 @@ export const archiveSections = [
   { slug: "hall-of-fame", label: "HALL OF FAME" },
   { slug: "journey", label: "JOURNEY" },
   { slug: "build", label: "BUILD" },
+  { slug: "projects", label: "PROJECTS" },
   { slug: "knowledge", label: "KNOWLEDGE" },
   { slug: "missions", label: "MISSIONS" },
   { slug: "resume-lab", label: "RESUME LAB" },
