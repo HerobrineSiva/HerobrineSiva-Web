@@ -60,7 +60,12 @@ export function SiteHeader() {
                   <Link
                     className="global-navigation__link"
                     href={href}
-                    aria-current={pathname === href ? "page" : undefined}
+                    aria-current={
+                      pathname === href ||
+                      (href !== "/" && pathname.startsWith(`${href}/`))
+                        ? "page"
+                        : undefined
+                    }
                     onClick={() => setMenuOpen(false)}
                   >
                     {label}

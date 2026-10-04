@@ -1,0 +1,12 @@
+import type { Metadata } from "next";
+import { SkillArchive } from "@/features/skills/components/skill-archive";
+
+export const metadata: Metadata = {
+  title: "Skills — HEROBRINE — THE LEGACY ARCHIVE",
+  description:
+    "A verified archive of capabilities and their connected records in HerobrineSiva's journey.",
+};
+
+export default function SkillsPage() {
+  return <SkillArchive />;
+}

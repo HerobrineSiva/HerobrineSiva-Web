@@ -25,8 +25,8 @@ export const homepagePreviewAreas = [
     slug: "skills",
     label: "Skills",
     description: "A structured record of tools and techniques as they develop.",
-    status: "IN PREPARATION",
-    actionLabel: "Open placeholder",
+    status: "COLLECTION OPEN",
+    actionLabel: "Explore skills",
   },
   {
     slug: "achievements",

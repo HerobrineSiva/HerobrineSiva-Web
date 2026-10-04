@@ -3,6 +3,7 @@ export const archiveSections = [
   { slug: "journey", label: "JOURNEY" },
   { slug: "build", label: "BUILD" },
   { slug: "projects", label: "PROJECTS" },
+  { slug: "skills", label: "SKILLS" },
   { slug: "achievements", label: "ACHIEVEMENTS" },
   { slug: "certificates", label: "CERTIFICATES" },
   { slug: "knowledge", label: "KNOWLEDGE" },
