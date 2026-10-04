@@ -3,7 +3,7 @@
 - `src/app`: App Router pages and layouts.
 - `src/components/site-shell`: Global navigation and page-container components.
 - `src/components/ui`: Shared, shadcn-style UI primitives such as surfaces.
-- `src/features`: Domain-specific modules; the homepage composition and preview data live in `landing`, project types/data/cards/detail views in `projects`, the real profile experience in `profile`, and unfinished routes in `sections`.
+- `src/features`: Domain-specific modules; the homepage composition and preview data live in `landing`, achievement types/data/cards/details in `achievements`, project types/data/cards/detail views in `projects`, the real profile experience in `profile`, and unfinished routes in `sections`.
 - `src/hooks`: Shared React hooks.
 - `src/lib`: Shared utilities and framework integrations.
 - `src/models`: Domain data models.
@@ -11,4 +11,4 @@
 - `src/types`: Shared TypeScript types.
 - `src/app/globals.css`: Theme tokens and global presentation styles.
 
-Keep route composition in `app` and feature behavior in its owning feature module. The root layout owns the global shell; `/profile` renders the profile feature, `/projects` and `/projects/[slug]` use the project feature, while `/[section]` resolves remaining known navigation and homepage-preview slugs to an unfinished state.
+Keep route composition in `app` and feature behavior in its owning feature module. The root layout owns the global shell; `/profile` renders the profile feature, `/projects` and `/projects/[slug]` use the project feature, and `/achievements` plus `/achievements/[slug]` use the achievements feature. Homepage achievements are limited to public, verified records explicitly marked featured. `/[section]` resolves remaining known navigation and homepage-preview slugs to an unfinished state.
