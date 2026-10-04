@@ -6,7 +6,7 @@ export const archiveSections = [
   { slug: "missions", label: "MISSIONS" },
   { slug: "resume-lab", label: "RESUME LAB" },
   { slug: "statistics", label: "STATISTICS" },
-  { slug: "identity", label: "IDENTITY" },
+  { slug: "profile", label: "PROFILE" },
   { slug: "guestbook", label: "GUESTBOOK" },
 ] as const;
 
