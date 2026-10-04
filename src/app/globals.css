@@ -541,6 +541,56 @@ body {
 	}
 }
 
+.archive-shell > .page-container {
+	width: min(100%, var(--content-max));
+}
+
+.archive-home {
+	display: grid;
+	width: 100%;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+	align-items: center;
+	gap: clamp(1.5rem, 4vw, 4rem);
+}
+
+.archive-home__logo {
+	display: block;
+	width: 100%;
+	max-width: 35rem;
+	height: auto;
+	justify-self: center;
+	object-fit: contain;
+}
+
+@media (max-width: 1080px) {
+	.archive-home {
+		gap: clamp(1rem, 2vw, 1.5rem);
+	}
+}
+
+@media (max-width: 920px) and (min-width: 641px) {
+	.archive-home {
+		grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+		gap: 1.5rem;
+	}
+
+	.archive-home__logo {
+		max-width: 24rem;
+	}
+}
+
+@media (max-width: 640px) {
+	.archive-home {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.5rem;
+	}
+
+	.archive-home__logo {
+		width: min(100%, 24.5rem);
+		margin-bottom: 1.5rem;
+	}
+}
+
 .profile-page {
 	flex: 1;
 	padding-block: 4.5rem 2.5rem;
