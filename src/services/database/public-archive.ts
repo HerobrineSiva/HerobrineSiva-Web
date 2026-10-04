@@ -1,0 +1,78 @@
+import "server-only";
+import { getPublicSupabaseClient } from "@/services/database/server";
+import type { DatabaseClientResult } from "@/services/database/server";
+
+export type PublicArchiveTable =
+  | "profiles"
+  | "achievements"
+  | "certificates"
+  | "projects"
+  | "skills"
+  | "missions"
+  | "learning_entries"
+  | "knowledge_notes"
+  | "timeline_events";
+
+export type PublicArchiveQueryResult =
+  | { status: "ready"; rows: readonly Record<string, unknown>[] }
+  | Exclude<DatabaseClientResult, { status: "available" }>
+  | { status: "error"; reason: "query_failed" };
+
+const publicColumns: Record<PublicArchiveTable, string> = {
+  profiles:
+    "id,slug,display_name,biography,visibility,publication_state,sort_order,created_at,updated_at",
+  achievements:
+    "id,slug,title,short_description,full_description,category,occurred_on,importance,rarity,verification,visibility,publication_state,featured,sort_order,published_at,created_at,updated_at",
+  certificates:
+    "id,slug,title,issuer,description,issued_on,verification,visibility,publication_state,featured,sort_order,published_at,created_at,updated_at",
+  projects:
+    "id,slug,title,summary,overview,status,year,source_url,demo_url,visibility,publication_state,featured,sort_order,published_at,created_at,updated_at",
+  skills:
+    "id,slug,title,short_description,full_description,category,level,importance,verification,visibility,publication_state,featured,sort_order,published_at,created_at,updated_at",
+  missions:
+    "id,slug,title,description,status,visibility,publication_state,sort_order,published_at,created_at,updated_at",
+  learning_entries:
+    "id,slug,title,body,entry_date,sort_order,visibility,publication_state,created_at,updated_at",
+  knowledge_notes:
+    "id,slug,title,body,visibility,publication_state,sort_order,published_at,created_at,updated_at",
+  timeline_events:
+    "id,title,summary,occurred_at,achievement_id,certificate_id,project_id,mission_id,learning_entry_id,visibility,publication_state,sort_order,created_at,updated_at",
+};
+
+const verifiedTables = new Set<PublicArchiveTable>([
+  "achievements",
+  "certificates",
+  "skills",
+]);
+
+export async function listPublicArchiveRecords(
+  table: PublicArchiveTable,
+): Promise<PublicArchiveQueryResult> {
+  const database = getPublicSupabaseClient();
+  if (database.status !== "available") {
+    return database;
+  }
+
+  let query = database.client
+    .from(table)
+    .select(publicColumns[table])
+    .eq("visibility", "public")
+    .eq("publication_state", "published");
+
+  if (verifiedTables.has(table)) {
+    query = query.eq("verification", "verified");
+  }
+
+  const { data, error } = await query
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    return { status: "error", reason: "query_failed" };
+  }
+
+  return {
+    status: "ready",
+    rows: (data ?? []) as unknown as readonly Record<string, unknown>[],
+  };
+}

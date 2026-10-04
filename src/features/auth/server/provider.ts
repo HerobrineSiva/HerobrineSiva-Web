@@ -5,6 +5,7 @@ export interface AuthProvider {
   getSession(): Promise<AuthSession | null>;
   signIn(credentials: AuthCredentials): Promise<AuthSession | null>;
   signOut(): Promise<void>;
+  getDatabaseAccessToken?(session: AuthSession): Promise<string | null>;
 }
 
 const authProvider: AuthProvider | null = null;
