@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+:root {
+	color-scheme: dark;
+	--archive-void: #080a09;
+	--archive-surface: #111713;
+	--archive-ink: #f1f0e8;
+	--archive-muted: #a1a79f;
+	--archive-green: #355d46;
+	--archive-purple: #49385b;
+	--archive-gold: #b59b62;
+}
+
+@theme inline {
+	--color-archive-void: var(--archive-void);
+	--color-archive-surface: var(--archive-surface);
+	--color-archive-ink: var(--archive-ink);
+	--color-archive-muted: var(--archive-muted);
+	--color-archive-green: var(--archive-green);
+	--color-archive-purple: var(--archive-purple);
+	--color-archive-gold: var(--archive-gold);
+	--font-display: Georgia, "Times New Roman", serif;
+	--font-sans: Aptos, "Segoe UI", sans-serif;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html {
+	min-height: 100%;
+	background: var(--archive-void);
+}
+
+body {
+	min-height: 100vh;
+	min-height: 100svh;
+	margin: 0;
+	background: var(--archive-void);
+	color: var(--archive-ink);
+	font-family: Aptos, "Segoe UI", sans-serif;
+}
+
+::selection {
+	background: var(--archive-green);
+	color: var(--archive-ink);
+}
+
+.archive-shell {
+	position: relative;
+	display: grid;
+	min-height: 100vh;
+	min-height: 100svh;
+	place-items: center;
+	overflow: hidden;
+	isolation: isolate;
+	padding: 2.5rem;
+	background:
+		radial-gradient(ellipse at 13% 15%, rgb(53 93 70 / 18%), transparent 42%),
+		radial-gradient(ellipse at 88% 84%, rgb(73 56 91 / 18%), transparent 44%),
+		var(--archive-void);
+}
+
+.archive-shell::before {
+	position: absolute;
+	z-index: -1;
+	background-image:
+		linear-gradient(rgb(241 240 232 / 3%) 1px, transparent 1px),
+		linear-gradient(90deg, rgb(241 240 232 / 3%) 1px, transparent 1px);
+	background-size: 6rem 6rem;
+	content: "";
+	inset: 0;
+	mask-image: radial-gradient(ellipse at center, #000 0%, transparent 76%);
+}
+
+.archive-shell::after {
+	position: absolute;
+	border: 1px solid rgb(181 155 98 / 17%);
+	content: "";
+	inset: 1.5rem;
+	pointer-events: none;
+}
+
+.archive-identity {
+	width: 100%;
+	max-width: 54rem;
+	padding-block: 3rem;
+	text-align: center;
+	animation: archive-arrive 900ms ease-out both;
+}
+
+.archive-identity__mark {
+	width: 3rem;
+	height: 1px;
+	margin: 0 auto 2rem;
+	background: var(--archive-gold);
+	box-shadow: 0 0 1rem rgb(181 155 98 / 55%);
+}
+
+.archive-identity__title {
+	margin: 0;
+	color: var(--archive-ink);
+	font-family: Georgia, "Times New Roman", serif;
+	font-size: 4rem;
+	font-weight: 500;
+	line-height: 1.05;
+}
+
+.archive-identity__tagline {
+	margin: 1.5rem 0 0;
+	color: var(--archive-muted);
+	font-size: 0.875rem;
+	line-height: 1.7;
+}
+
+.archive-identity__divider {
+	width: 1px;
+	height: 3rem;
+	margin: 2.5rem auto;
+	background: linear-gradient(transparent, rgb(181 155 98 / 75%), transparent);
+}
+
+.archive-identity__credo {
+	margin: 0;
+	color: var(--archive-ink);
+	font-size: 0.75rem;
+	font-weight: 500;
+	line-height: 2.2;
+}
+
+.archive-identity__credo span {
+	color: var(--archive-gold);
+}
+
+@keyframes archive-arrive {
+	from {
+		opacity: 0;
+		transform: translateY(0.75rem);
+	}
+
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@media (max-width: 640px) {
+	.archive-shell {
+		padding: 2rem 1.5rem;
+	}
+
+	.archive-shell::after {
+		inset: 0.75rem;
+	}
+
+	.archive-identity__title {
+		font-size: 2.75rem;
+	}
+
+	.archive-identity__tagline {
+		font-size: 0.75rem;
+	}
+
+	.archive-identity__credo {
+		font-size: 0.6875rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		scroll-behavior: auto !important;
+	}
+}
