@@ -17,4 +17,5 @@ export const archiveSections = [
 export const archiveNavigation = [
   { href: "/", label: "HOME" },
   ...archiveSections.map(({ slug, label }) => ({ href: `/${slug}`, label })),
+  { href: "/admin", label: "OWNER ACCESS" },
 ];
