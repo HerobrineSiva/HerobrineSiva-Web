@@ -3,7 +3,7 @@
 - `src/app`: App Router pages and layouts.
 - `src/components/site-shell`: Global navigation and page-container components.
 - `src/components/ui`: Shared, shadcn-style UI primitives such as surfaces.
-- `src/features`: Domain-specific modules; the identity screen lives in `landing`, the real profile experience in `profile`, and unfinished routes in `sections`.
+- `src/features`: Domain-specific modules; the homepage composition and preview data live in `landing`, the real profile experience in `profile`, and unfinished routes in `sections`.
 - `src/hooks`: Shared React hooks.
 - `src/lib`: Shared utilities and framework integrations.
 - `src/models`: Domain data models.
@@ -11,4 +11,4 @@
 - `src/types`: Shared TypeScript types.
 - `src/app/globals.css`: Theme tokens and global presentation styles.
 
-Keep route composition in `app` and feature behavior in its owning feature module. The root layout owns the global shell; `/profile` renders the profile feature, while `/[section]` resolves the remaining known navigation slugs to an unfinished state.
+Keep route composition in `app` and feature behavior in its owning feature module. The root layout owns the global shell; `/profile` renders the profile feature, while `/[section]` resolves known navigation and homepage-preview slugs to an unfinished state.
