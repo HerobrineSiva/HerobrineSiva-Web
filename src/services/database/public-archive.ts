@@ -76,3 +76,31 @@ export async function listPublicArchiveRecords(
     rows: (data ?? []) as unknown as readonly Record<string, unknown>[],
   };
 }
+
+export async function listPublicAchievementRelations(achievementIds: readonly string[]) {
+  const database = getPublicSupabaseClient();
+  if (database.status !== "available" || achievementIds.length === 0) {
+    return { status: database.status === "available" ? "ready" as const : "unavailable" as const, projects: [], certificates: [] };
+  }
+
+  const [projects, certificates] = await Promise.all([
+    database.client
+      .from("achievement_projects")
+      .select("achievement_id,project_id,projects(id,slug,title)")
+      .in("achievement_id", [...achievementIds]),
+    database.client
+      .from("certificate_achievements")
+      .select("achievement_id,certificate_id,certificates(id,slug,title)")
+      .in("achievement_id", [...achievementIds]),
+  ]);
+
+  if (projects.error || certificates.error) {
+    return { status: "error" as const, projects: [], certificates: [] };
+  }
+
+  return {
+    status: "ready" as const,
+    projects: projects.data ?? [],
+    certificates: certificates.data ?? [],
+  };
+}

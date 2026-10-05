@@ -2,8 +2,8 @@ import { PageContainer } from "@/components/site-shell/page-container";
 import { AchievementCard } from "@/features/achievements/components/achievement-card";
 import { getFeaturedAchievements } from "@/features/achievements/data/achievements";
 
-export function FeaturedAchievements() {
-  const achievements = getFeaturedAchievements();
+export async function FeaturedAchievements() {
+  const achievements = await getFeaturedAchievements();
 
   if (achievements.length === 0) {
     return null;

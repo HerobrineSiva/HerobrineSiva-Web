@@ -7,7 +7,7 @@ type AchievementRouteProps = PageProps<"/achievements/[slug]">;
 
 export async function generateMetadata({ params }: AchievementRouteProps): Promise<Metadata> {
   const { slug } = await params;
-  const achievement = getAchievementBySlug(slug);
+  const achievement = await getAchievementBySlug(slug);
 
   return {
     title: achievement
@@ -21,7 +21,7 @@ export default async function AchievementPage({
   params,
 }: AchievementRouteProps) {
   const { slug } = await params;
-  const achievement = getAchievementBySlug(slug);
+  const achievement = await getAchievementBySlug(slug);
 
   if (!achievement) {
     notFound();

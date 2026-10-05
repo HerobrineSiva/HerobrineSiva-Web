@@ -3,8 +3,8 @@ import { AchievementCard } from "@/features/achievements/components/achievement-
 import { AchievementEmptyState } from "@/features/achievements/components/achievement-empty-state";
 import { getAchievementArchiveState } from "@/features/achievements/data/achievements";
 
-export function AchievementArchive() {
-  const state = getAchievementArchiveState();
+export async function AchievementArchive() {
+  const state = await getAchievementArchiveState();
 
   return (
     <main className="achievement-page">
