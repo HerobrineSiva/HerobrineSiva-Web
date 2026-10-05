@@ -1,15 +1,10 @@
-import type { Metadata } from "next";
-import { AdminAccessPanel } from "@/features/auth/components/admin-access-panel";
-import { requireAdmin } from "@/features/auth/server/access";
+import { AdminDashboard } from "@/features/admin/components/admin-dashboard";
 
-export const dynamic = "force-dynamic";
-
-export const metadata: Metadata = {
-  title: "Owner Access — HEROBRINE — THE LEGACY ARCHIVE",
+export const metadata = {
+  title: "Dashboard — HEROBRINE — THE LEGACY ARCHIVE",
   robots: { index: false, follow: false },
 };
 
-export default async function AdminPage() {
-  const session = await requireAdmin("/admin");
-  return <AdminAccessPanel session={session} />;
+export default function AdminHomePage() {
+  return <AdminDashboard />;
 }
