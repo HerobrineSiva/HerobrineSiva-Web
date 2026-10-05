@@ -12,6 +12,10 @@ export async function requireAdmin(returnTo = "/admin"): Promise<AuthSession> {
   const target = validateAdminReturnTo(returnTo);
   const state = await getAuthState();
 
+  if (state.status === "mfa_required" && hasAdminAccess(state.session)) {
+    redirect(`/auth/mfa?returnTo=${encodeURIComponent(target.destination)}`);
+  }
+
   if (state.status === "authenticated" && hasAdminAccess(state.session)) {
     return state.session;
   }

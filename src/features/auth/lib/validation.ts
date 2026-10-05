@@ -27,3 +27,15 @@ export function validateCredentials(
     ? { success: false, errors }
     : { success: true, credentials: { email, password } };
 }
+
+export function validateMfaCode(codeInput: unknown):
+  | { success: true; code: string }
+  | { success: false; error: string } {
+  const code = typeof codeInput === "string" ? codeInput.trim() : "";
+
+  if (!/^\d{6}$/.test(code)) {
+    return { success: false, error: "Enter a valid 6-digit code from your authenticator." };
+  }
+
+  return { success: true, code };
+}

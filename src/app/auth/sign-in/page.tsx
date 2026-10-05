@@ -22,6 +22,10 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
   const returnTo = validateAdminReturnTo(query.returnTo);
   const state = await getAuthState();
 
+  if (state.status === "mfa_required") {
+    redirect(`/auth/mfa?returnTo=${encodeURIComponent(returnTo.destination)}`);
+  }
+
   if (state.status === "authenticated") {
     if (state.session.role === "owner" || state.session.role === "admin") {
       redirect(returnTo.destination);

@@ -16,12 +16,14 @@ export function AuthEntry({
   invalidReturnTo,
   notice,
 }: AuthEntryProps) {
+  const isUnavailable = state.status === "unavailable";
+
   return (
     <main className="auth-page">
       <PageContainer>
         <header className="auth-page__header">
           <p className="page-eyebrow">PRIVATE RECORD / ACCESS CONTROL</p>
-          <h1 className="page-title">Enter the archive</h1>
+          <h1 className="page-title">ENTER THE ARCHIVE</h1>
           <p>
             Administrative access is separate from the public archive and is
             verified on the server.
@@ -29,13 +31,13 @@ export function AuthEntry({
         </header>
         <section className="auth-panel archive-surface" aria-labelledby="auth-panel-title">
           <div className="auth-panel__artifact" aria-hidden="true">
-            <span>AUTHORIZED ACCESS</span>
+            <span>OWNER ACCESS</span>
             <span className="auth-panel__seal">H</span>
-            <span>OWNER ARCHIVE</span>
+            <span>SECOND FACTOR REQUIRED</span>
           </div>
           <div className="auth-panel__content">
             <p className="page-eyebrow">ACCESS RECORD</p>
-            <h2 id="auth-panel-title">Authorized access</h2>
+            <h2 id="auth-panel-title">VERIFY YOUR IDENTITY</h2>
             {invalidReturnTo && (
               <p className="auth-notice" role="alert">
                 That destination was invalid. The protected archive is the only
@@ -57,16 +59,17 @@ export function AuthEntry({
                 Checking access status...
               </p>
             )}
-            {state.status === "unavailable" && (
+            {isUnavailable && (
               <p className="auth-state-message" role="status">
-                No authentication provider is configured. Sign-in is unavailable;
-                no credentials are being requested or stored.
+                AUTHENTICATION UNAVAILABLE. Add the live Supabase project and
+                Google OAuth configuration before owner access can be granted.
               </p>
             )}
             {state.status === "unauthenticated" && (
               <>
                 <p className="auth-state-message">
-                  Sign in with the configured owner account to continue.
+                  Continue with Google to begin owner authentication. MFA is
+                  required before the archive can be opened.
                 </p>
                 <SignInForm returnTo={returnTo} />
               </>
@@ -75,6 +78,12 @@ export function AuthEntry({
               <p className="auth-state-message" role="alert">
                 Access could not be verified. Please return later or contact the
                 archive administrator.
+              </p>
+            )}
+            {state.status === "mfa_required" && (
+              <p className="auth-state-message" role="alert">
+                This account is authenticated but does not yet satisfy the required
+                MFA assurance level for the archive.
               </p>
             )}
             <Link className="auth-public-link" href="/">

@@ -2,10 +2,83 @@
 
 import { redirect } from "next/navigation";
 import { validateAdminReturnTo } from "@/features/auth/lib/return-to";
-import { validateCredentials } from "@/features/auth/lib/validation";
+import { validateCredentials, validateMfaCode } from "@/features/auth/lib/validation";
 import { requireAdmin } from "@/features/auth/server/access";
 import { getAuthProvider } from "@/features/auth/server/provider";
-import type { AuthSignInState } from "@/features/auth/types";
+import type { AuthMfaState, AuthSignInState } from "@/features/auth/types";
+
+export async function continueWithGoogleAction(formData: FormData) {
+  const returnTo = validateAdminReturnTo(formData.get("returnTo"));
+  if (!returnTo.valid) {
+    redirect("/auth/sign-in?notice=error");
+  }
+
+  const provider = getAuthProvider();
+  if (!provider?.signInWithGoogle) {
+    redirect(`/auth/sign-in?returnTo=${encodeURIComponent(returnTo.destination)}&notice=error`);
+  }
+
+  try {
+    const destination = await provider.signInWithGoogle(returnTo.destination);
+    if (destination) {
+      redirect(destination);
+    }
+  } catch {
+    redirect(`/auth/sign-in?returnTo=${encodeURIComponent(returnTo.destination)}&notice=error`);
+  }
+
+  redirect(`/auth/sign-in?returnTo=${encodeURIComponent(returnTo.destination)}&notice=error`);
+}
+
+export async function verifyMfaAction(
+  _: AuthMfaState,
+  formData: FormData,
+): Promise<AuthMfaState> {
+  const validation = validateMfaCode(formData.get("code"));
+  const returnTo = validateAdminReturnTo(formData.get("returnTo"));
+
+  if (!returnTo.valid) {
+    return {
+      status: "invalid",
+      message: "The requested destination is not available.",
+    };
+  }
+
+  if (!validation.success) {
+    return {
+      status: "invalid",
+      fieldErrors: { code: validation.error },
+      message: validation.error,
+    };
+  }
+
+  const provider = getAuthProvider();
+  if (!provider?.verifyMfa) {
+    return {
+      status: "unavailable",
+      message: "TOTP verification is unavailable until the Supabase Google provider and MFA configuration are complete.",
+    };
+  }
+
+  const session = await requireAdmin(returnTo.destination);
+
+  try {
+    const verified = await provider.verifyMfa(session, validation.code);
+    if (verified) {
+      redirect(returnTo.destination);
+    }
+
+    return {
+      status: "invalid",
+      message: "That verification code is expired or invalid. Please try again.",
+    };
+  } catch {
+    return {
+      status: "error",
+      message: "The MFA check could not be completed. Please try again later.",
+    };
+  }
+}
 
 export async function signInAction(
   _previousState: AuthSignInState,
@@ -32,7 +105,7 @@ export async function signInAction(
   if (!provider) {
     return {
       status: "unavailable",
-      message: "Authentication is not configured. No credentials were checked or stored.",
+      message: "Authentication is not configured. Add the Supabase provider and Google OAuth settings before enabling owner sign-in.",
     };
   }
 
@@ -58,6 +131,10 @@ export async function signInAction(
       status: "forbidden",
       message: "This account is not authorized for the owner archive.",
     };
+  }
+
+  if (session.mfaVerified === false) {
+    redirect(`/auth/mfa?returnTo=${encodeURIComponent(returnTo.destination)}`);
   }
 
   redirect(returnTo.destination);

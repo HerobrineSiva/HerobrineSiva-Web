@@ -37,4 +37,16 @@ The dashboard shell uses a museum-inspired layout with the same archive palette,
 
 The admin dashboard architecture is intended to support a server-only data flow: server component → `requireAdmin()` → validated repository/action → Supabase/PostgreSQL → RLS. Public queries remain limited to explicitly public rows; private metadata and owner linkage live outside the public content tables. The database access boundary is still `src/services/database/server.ts`, and the admin dashboard does not create a second database abstraction or a client-side-only authorization path.
 
+## Step 11A: Owner authentication with Google + TOTP MFA
+
+The owner/admin authentication flow is built around Supabase Auth, not a custom credential store. The principal identity provider is Google OAuth. The server-side authorization boundary remains `requireAdmin()`, and the admin dashboard requires a valid authenticated session at Authenticator Assurance Level 2 (AAL2) before rendering owner-only content.
+
+`src/features/auth/server/provider.ts` is the server-only auth abstraction. When a real Supabase project and Google OAuth client are configured, the app initiates Google sign-in through Supabase Auth, keeps all provider and secret handling on the server, and keeps the session validation and role checks in server code. TOTP enrollment and verification remain server-driven through Supabase's MFA APIs, and the app does not store TOTP secrets or recovery material in the application database.
+
+The `requireAdmin()` boundary now rejects sessions that are authenticated but not yet verified at the required MFA assurance level. Authenticated users without the required MFA are redirected to `/auth/mfa`, while unauthenticated users are redirected to `/auth/sign-in`. The return path is still restricted to admin-safe destinations and invalid `returnTo` values are rejected. This prevents UI-only bypasses and keeps the central policy in one place.
+
+The public archive remains available without authentication and the admin routes remain protected by server-side checks. No public or browser bundle contains service-role keys, Google client secrets, or app-local TOTP secrets. No live provider credentials or database seat are present in this workspace, so real OAuth and MFA flows require a configured Supabase project, Google OAuth client, and owner account setup outside the repository.
+
+Configuration requirements are limited to environment variables and provider setup in Supabase/Google. Values remain in `.env.local` or deployment secrets, never checked into source control. This repository intentionally exposes only the variable names in `.env.example` as placeholders for the required configuration.
+
 The module shell is designed for future content completeness checks (missing evidence, missing verification, missing project screenshots, missing resume updates, incomplete drafts), recent activity blocks, and reusable quick actions. The current implementation intentionally shows safe empty states and monitoring-only statuses until a live provider and database are configured.
