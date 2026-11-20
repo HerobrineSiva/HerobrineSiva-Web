@@ -1,10 +1,9 @@
 import "server-only";
-import type { AuthCredentials, AuthSession, AuthState } from "@/features/auth/types";
-
-type SupabaseOAuthConfig = {
-  url: string;
-  anonKey: string;
-};
+import type { AuthCredentials, AuthRole, AuthSession, AuthState } from "@/features/auth/types";
+import {
+  createSupabaseServerClient,
+  getSupabaseAuthConfig,
+} from "@/features/auth/server/supabase-server";
 
 export interface AuthProvider {
   getSession(): Promise<AuthSession | null>;
@@ -16,69 +15,284 @@ export interface AuthProvider {
   verifyMfa?(session: AuthSession, code: string): Promise<boolean>;
 }
 
-function getSupabaseConfig(): SupabaseOAuthConfig | null {
-  const url = process.env.SUPABASE_URL;
-  const anonKey = process.env.SUPABASE_ANON_KEY;
-
-  if (!url || !anonKey) {
-    return null;
-  }
-
-  try {
-    const parsed = new URL(url);
-    if (!parsed.protocol.startsWith("http")) {
+const realAuthProvider: AuthProvider = {
+  async getSession(): Promise<AuthSession | null> {
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) {
       return null;
     }
-  } catch {
-    return null;
-  }
 
-  return { url, anonKey };
-}
+    try {
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
 
-function buildSupabaseProvider(): AuthProvider | null {
-  const config = getSupabaseConfig();
+      if (userError || !user) {
+        return null;
+      }
 
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      const expiresAt = session?.expires_at
+        ? new Date(session.expires_at * 1000).toISOString()
+        : new Date(Date.now() + 3600 * 1000).toISOString();
+
+      const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      const currentLevel = aalData?.currentLevel;
+      const aal = currentLevel === "aal2" ? 2 : 1;
+
+      const amr: string[] = [];
+      if (Array.isArray(aalData?.currentAuthenticationMethods)) {
+        for (const method of aalData.currentAuthenticationMethods) {
+          if (
+            method &&
+            typeof method === "object" &&
+            "method" in method &&
+            typeof (method as { method: unknown }).method === "string"
+          ) {
+            amr.push((method as { method: string }).method);
+          }
+        }
+      }
+
+      let role: AuthRole = "visitor";
+      let isDisabled = false;
+
+      try {
+        const { data: userRow } = await supabase
+          .from("users")
+          .select("role, disabled_at")
+          .eq("id", user.id)
+          .maybeSingle();
+
+        if (userRow) {
+          if (userRow.disabled_at) {
+            isDisabled = true;
+          } else if (
+            userRow.role === "owner" ||
+            userRow.role === "admin" ||
+            userRow.role === "visitor"
+          ) {
+            role = userRow.role;
+          }
+        }
+      } catch {
+        // Table query failed or restricted by RLS
+      }
+
+      if (!isDisabled && role === "visitor") {
+        const metadataRole = user.app_metadata?.role;
+        if (metadataRole === "owner" || metadataRole === "admin") {
+          role = metadataRole;
+        }
+      }
+
+      if (isDisabled) {
+        return null;
+      }
+
+      const isOwnerAdmin = role === "owner" || role === "admin";
+      const providerType =
+        user.app_metadata?.provider === "google"
+          ? "google"
+          : user.app_metadata?.provider === "email"
+            ? "email"
+            : undefined;
+
+      const mfaVerified = aal === 2;
+
+      return {
+        subject: user.id,
+        role,
+        expiresAt,
+        provider: providerType,
+        aal,
+        amr,
+        mfaRequired: isOwnerAdmin,
+        mfaVerified,
+      };
+    } catch {
+      return null;
+    }
+  },
+
+  async signIn(credentials: AuthCredentials): Promise<AuthSession | null> {
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) {
+      return null;
+    }
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: credentials.email.trim(),
+      password: credentials.password,
+    });
+
+    if (error || !data.user) {
+      return null;
+    }
+
+    return await this.getSession();
+  },
+
+  async signInWithGoogle(returnTo?: string): Promise<string | null> {
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) {
+      throw new Error("Google OAuth is not configured for this environment.");
+    }
+
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3003";
+    const validatedReturnTo = returnTo?.startsWith("/") ? returnTo : "/admin";
+    const redirectTo = `${siteUrl}/auth/callback?returnTo=${encodeURIComponent(validatedReturnTo)}`;
+
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo,
+        queryParams: {
+          access_type: "offline",
+          prompt: "consent",
+        },
+      },
+    });
+
+    if (error || !data.url) {
+      return null;
+    }
+
+    return data.url;
+  },
+
+  async signOut(): Promise<void> {
+    const supabase = await createSupabaseServerClient();
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+  },
+
+  async getDatabaseAccessToken(session: AuthSession): Promise<string | null> {
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) {
+      return null;
+    }
+
+    try {
+      const {
+        data: { session: currentSession },
+      } = await supabase.auth.getSession();
+
+      if (!currentSession?.access_token) {
+        return null;
+      }
+
+      if (currentSession.user.id !== session.subject) {
+        return null;
+      }
+
+      return currentSession.access_token;
+    } catch {
+      return null;
+    }
+  },
+
+  async beginMfaEnrollment(session: AuthSession): Promise<{ qrCode?: string; secret?: string; uri?: string } | null> {
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) {
+      return null;
+    }
+
+    try {
+      const { data: factors, error: listError } = await supabase.auth.mfa.listFactors();
+      if (!listError && factors?.all) {
+        const hasVerified = factors.all.some(
+          (f) => f.factor_type === "totp" && f.status === "verified",
+        );
+        if (hasVerified) {
+          return null;
+        }
+
+        const unverified = factors.all.filter(
+          (f) => f.factor_type === "totp" && f.status === "unverified",
+        );
+        for (const factor of unverified) {
+          await supabase.auth.mfa.unenroll({ factorId: factor.id });
+        }
+      }
+
+      const { data, error } = await supabase.auth.mfa.enroll({
+        factorType: "totp",
+        issuer: "HEROBRINE ARCHIVE",
+        friendlyName: `owner-${session.subject.slice(0, 8)}`,
+      });
+
+      if (error || !data?.totp) {
+        return null;
+      }
+
+      return {
+        qrCode: data.totp.qr_code,
+        secret: data.totp.secret,
+        uri: data.totp.uri,
+      };
+    } catch {
+      return null;
+    }
+  },
+
+  async verifyMfa(_session: AuthSession, code: string): Promise<boolean> {
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) {
+      return false;
+    }
+
+    try {
+      const { data: factors, error: listError } = await supabase.auth.mfa.listFactors();
+      if (listError || !factors?.all || factors.all.length === 0) {
+        return false;
+      }
+
+      const verifiedFactor = factors.all.find(
+        (f) => f.factor_type === "totp" && f.status === "verified",
+      );
+      const unverifiedFactor = factors.all.find(
+        (f) => f.factor_type === "totp" && f.status === "unverified",
+      );
+
+      const factor = verifiedFactor || unverifiedFactor;
+      if (!factor) {
+        return false;
+      }
+
+      const { error } = await supabase.auth.mfa.challengeAndVerify({
+        factorId: factor.id,
+        code: code.trim(),
+      });
+
+      return !error;
+    } catch {
+      return false;
+    }
+  },
+};
+
+export function getAuthProvider(): AuthProvider | null {
+  const config = getSupabaseAuthConfig();
   if (!config) {
     return null;
   }
-
-  return {
-    async getSession() {
-      return null;
-    },
-    async signIn() {
-      return null;
-    },
-    async signInWithGoogle() {
-      throw new Error("Google OAuth is not configured for this environment.");
-    },
-    async signOut() {},
-    async getDatabaseAccessToken() {
-      return null;
-    },
-    async beginMfaEnrollment() {
-      return null;
-    },
-    async verifyMfa() {
-      return false;
-    },
-  };
-}
-
-const authProvider: AuthProvider | null = buildSupabaseProvider();
-
-export function getAuthProvider() {
-  return authProvider;
+  return realAuthProvider;
 }
 
 export async function getAuthState(): Promise<AuthState> {
-  if (!authProvider) {
+  const provider = getAuthProvider();
+  if (!provider) {
     return { status: "unavailable" };
   }
 
   try {
-    const session = await authProvider.getSession();
+    const session = await provider.getSession();
     if (!session) {
       return { status: "unauthenticated" };
     }

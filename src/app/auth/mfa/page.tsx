@@ -58,6 +58,15 @@ export default async function MfaPage({ searchParams }: MfaPageProps) {
 
   if (state.status === "mfa_required") {
     const notice = query.notice === "invalid_code" ? "invalid_code" : undefined;
+    let enrollment: { qrCode?: string; secret?: string } | null = null;
+
+    if (provider?.beginMfaEnrollment) {
+      try {
+        enrollment = await provider.beginMfaEnrollment(state.session);
+      } catch {
+        // Fall back to challenge code entry
+      }
+    }
 
     return (
       <main className="auth-page">
@@ -65,13 +74,14 @@ export default async function MfaPage({ searchParams }: MfaPageProps) {
           <p className="page-eyebrow">PRIVATE RECORD / MFA</p>
           <h1 className="page-title">SECOND FACTOR REQUIRED</h1>
           <p>
-            The owner account is signed in, but the archive requires a valid Google
-            Authenticator challenge before access is granted.
+            {enrollment?.qrCode
+              ? "Set up Google Authenticator by scanning the QR code or entering the secret key, then enter your 6-digit verification code below."
+              : "The owner account is signed in, but the archive requires a valid Google Authenticator challenge before access is granted."}
           </p>
         </header>
 
         {provider ? (
-          <MfaChallenge returnTo={returnTo.destination} notice={notice} />
+          <MfaChallenge returnTo={returnTo.destination} notice={notice} enrollment={enrollment} />
         ) : (
           <section className="auth-denied archive-surface" aria-labelledby="mfa-config-title">
             <p className="page-eyebrow">AUTHENTICATION / MFA</p>

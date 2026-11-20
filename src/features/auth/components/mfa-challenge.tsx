@@ -6,13 +6,17 @@ import type { AuthMfaState } from "@/features/auth/types";
 
 const initialState: AuthMfaState = { status: "idle" };
 
+type MfaChallengeProps = {
+  returnTo: string;
+  notice?: "invalid_code";
+  enrollment?: { qrCode?: string; secret?: string } | null;
+};
+
 export function MfaChallenge({
   returnTo,
   notice,
-}: {
-  returnTo: string;
-  notice?: "invalid_code";
-}) {
+  enrollment,
+}: MfaChallengeProps) {
   const [state, action, pending] = useActionState(verifyMfaAction, initialState);
 
   return (
@@ -31,6 +35,36 @@ export function MfaChallenge({
           <p className="auth-notice" role="alert">
             The verification code was invalid or expired. Please try again.
           </p>
+        )}
+
+        {enrollment?.qrCode && (
+          <div className="auth-mfa-enrollment">
+            <p className="auth-mfa-instructions">
+              Scan this QR code in Google Authenticator:
+            </p>
+            <div className="auth-mfa-qr">
+              {enrollment.qrCode.startsWith("data:") ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={enrollment.qrCode}
+                  alt="Google Authenticator QR Code"
+                  width={180}
+                  height={180}
+                  className="auth-mfa-qr-image"
+                />
+              ) : (
+                <div
+                  dangerouslySetInnerHTML={{ __html: enrollment.qrCode }}
+                  className="auth-mfa-qr-svg"
+                />
+              )}
+            </div>
+            {enrollment.secret && (
+              <p className="auth-mfa-secret">
+                Secret key for manual entry: <code>{enrollment.secret}</code>
+              </p>
+            )}
+          </div>
         )}
 
         <p className="auth-state-message">

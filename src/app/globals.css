@@ -2760,6 +2760,55 @@ body {
 	text-underline-offset: 0.25rem;
 }
 
+.auth-mfa-enrollment {
+	margin: 1.25rem 0;
+	padding: 1rem;
+	border: 1px solid rgb(181 155 98 / 30%);
+	background: rgb(8 10 9 / 55%);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.auth-mfa-instructions {
+	margin: 0;
+	font-size: 0.75rem;
+	color: var(--archive-ink);
+	text-align: center;
+}
+
+.auth-mfa-qr {
+	display: grid;
+	place-items: center;
+	padding: 0.75rem;
+	background: #ffffff;
+	border-radius: 4px;
+}
+
+.auth-mfa-qr-image,
+.auth-mfa-qr-svg svg {
+	display: block;
+	max-width: 180px;
+	height: auto;
+}
+
+.auth-mfa-secret {
+	margin: 0;
+	font-size: 0.72rem;
+	color: var(--archive-muted);
+	word-break: break-all;
+	text-align: center;
+}
+
+.auth-mfa-secret code {
+	color: var(--archive-gold);
+	font-family: monospace;
+	padding: 0.15rem 0.35rem;
+	background: rgb(0 0 0 / 40%);
+	border-radius: 2px;
+}
+
 .auth-denied,
 .admin-access-panel {
 	padding: clamp(1.5rem, 4vw, 3rem);

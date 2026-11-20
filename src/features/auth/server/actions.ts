@@ -3,9 +3,19 @@
 import { redirect } from "next/navigation";
 import { validateAdminReturnTo } from "@/features/auth/lib/return-to";
 import { validateCredentials, validateMfaCode } from "@/features/auth/lib/validation";
-import { requireAdmin } from "@/features/auth/server/access";
-import { getAuthProvider } from "@/features/auth/server/provider";
+import { getAuthProvider, getAuthState } from "@/features/auth/server/provider";
 import type { AuthMfaState, AuthSignInState } from "@/features/auth/types";
+
+function isRedirectError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "digest" in error &&
+    typeof (error as { digest?: unknown }).digest === "string" &&
+    ((error as { digest: string }).digest.startsWith("NEXT_REDIRECT") ||
+      (error as { digest: string }).digest.startsWith("NEXT_NOT_FOUND"))
+  );
+}
 
 export async function continueWithGoogleAction(formData: FormData) {
   const returnTo = validateAdminReturnTo(formData.get("returnTo"));
@@ -23,7 +33,10 @@ export async function continueWithGoogleAction(formData: FormData) {
     if (destination) {
       redirect(destination);
     }
-  } catch {
+  } catch (error) {
+    if (isRedirectError(error)) {
+      throw error;
+    }
     redirect(`/auth/sign-in?returnTo=${encodeURIComponent(returnTo.destination)}&notice=error`);
   }
 
@@ -60,7 +73,15 @@ export async function verifyMfaAction(
     };
   }
 
-  const session = await requireAdmin(returnTo.destination);
+  const state = await getAuthState();
+  if (state.status !== "mfa_required" && state.status !== "authenticated") {
+    redirect(`/auth/sign-in?returnTo=${encodeURIComponent(returnTo.destination)}`);
+  }
+
+  const session = state.session;
+  if (session.role !== "owner" && session.role !== "admin") {
+    redirect(`/auth/access-denied?returnTo=${encodeURIComponent(returnTo.destination)}`);
+  }
 
   try {
     const verified = await provider.verifyMfa(session, validation.code);
@@ -72,7 +93,10 @@ export async function verifyMfaAction(
       status: "invalid",
       message: "That verification code is expired or invalid. Please try again.",
     };
-  } catch {
+  } catch (error) {
+    if (isRedirectError(error)) {
+      throw error;
+    }
     return {
       status: "error",
       message: "The MFA check could not be completed. Please try again later.",
@@ -112,7 +136,10 @@ export async function signInAction(
   let session;
   try {
     session = await provider.signIn(validation.credentials);
-  } catch {
+  } catch (error) {
+    if (isRedirectError(error)) {
+      throw error;
+    }
     return {
       status: "error",
       message: "Access could not be verified. Please try again later.",
@@ -141,7 +168,6 @@ export async function signInAction(
 }
 
 export async function signOutAction() {
-  await requireAdmin();
   const provider = getAuthProvider();
 
   if (!provider) {
@@ -150,7 +176,10 @@ export async function signOutAction() {
 
   try {
     await provider.signOut();
-  } catch {
+  } catch (error) {
+    if (isRedirectError(error)) {
+      throw error;
+    }
     redirect("/auth/sign-in?notice=error");
   }
 
