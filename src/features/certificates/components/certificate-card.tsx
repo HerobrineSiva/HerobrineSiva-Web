@@ -6,7 +6,21 @@ type CertificateCardProps = {
   certificate: Certificate;
 };
 
+function formatIssuedDate(issuedOn: string | null) {
+  if (!issuedOn) return null;
+  try {
+    return new Intl.DateTimeFormat("en", {
+      dateStyle: "medium",
+      timeZone: "UTC",
+    }).format(new Date(`${issuedOn}T00:00:00Z`));
+  } catch {
+    return issuedOn;
+  }
+}
+
 export function CertificateCard({ certificate }: CertificateCardProps) {
+  const formattedDate = formatIssuedDate(certificate.issued_on);
+
   return (
     <article
       className="certificate-card archive-surface"
@@ -41,29 +55,16 @@ export function CertificateCard({ certificate }: CertificateCardProps) {
             <span aria-hidden="true" /> {certificate.status}
           </span>
         </div>
-        <p className="page-eyebrow">{certificate.organization}</p>
+        <p className="page-eyebrow">{certificate.issuer}</p>
         <h2 id={`certificate-${certificate.slug}-title`}>{certificate.title}</h2>
         <p className="certificate-card__description">{certificate.description}</p>
-        <dl className="certificate-card__facts">
-          {certificate.date && (
+        {formattedDate && (
+          <dl className="certificate-card__facts">
             <div>
               <dt>Issued</dt>
-              <dd>{certificate.date}</dd>
+              <dd>{formattedDate}</dd>
             </div>
-          )}
-          {certificate.credentialId && (
-            <div>
-              <dt>Reference</dt>
-              <dd>{certificate.credentialId}</dd>
-            </div>
-          )}
-        </dl>
-        {certificate.tags.length > 0 && (
-          <ul className="certificate-card__tags" aria-label="Certificate tags">
-            {certificate.tags.map((tag) => (
-              <li key={tag}>{tag}</li>
-            ))}
-          </ul>
+          </dl>
         )}
         <Link
           className="certificate-card__link"

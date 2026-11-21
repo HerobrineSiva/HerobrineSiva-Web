@@ -3,8 +3,8 @@ import { CertificateCard } from "@/features/certificates/components/certificate-
 import { CertificateEmptyState } from "@/features/certificates/components/certificate-empty-state";
 import { getCertificateArchiveState } from "@/features/certificates/data/certificates";
 
-export function CertificateArchive() {
-  const state = getCertificateArchiveState();
+export async function CertificateArchive() {
+  const state = await getCertificateArchiveState();
 
   return (
     <main className="certificate-page">

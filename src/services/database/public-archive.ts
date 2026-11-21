@@ -104,3 +104,46 @@ export async function listPublicAchievementRelations(achievementIds: readonly st
     certificates: certificates.data ?? [],
   };
 }
+
+export async function listPublicCertificateRelations(certificateIds: readonly string[]) {
+  const database = getPublicSupabaseClient();
+  if (database.status !== "available" || certificateIds.length === 0) {
+    return {
+      status: database.status === "available" ? ("ready" as const) : ("unavailable" as const),
+      achievements: [],
+      skills: [],
+      projects: [],
+    };
+  }
+
+  const [achievements, skills, projects] = await Promise.all([
+    database.client
+      .from("certificate_achievements")
+      .select("certificate_id,achievement_id,achievements(id,slug,title)")
+      .in("certificate_id", [...certificateIds]),
+    database.client
+      .from("certificate_skills")
+      .select("certificate_id,skill_id,skills(id,slug,title)")
+      .in("certificate_id", [...certificateIds]),
+    database.client
+      .from("certificate_projects")
+      .select("certificate_id,project_id,projects(id,slug,title)")
+      .in("certificate_id", [...certificateIds]),
+  ]);
+
+  if (achievements.error || skills.error || projects.error) {
+    return {
+      status: "error" as const,
+      achievements: [],
+      skills: [],
+      projects: [],
+    };
+  }
+
+  return {
+    status: "ready" as const,
+    achievements: achievements.data ?? [],
+    skills: skills.data ?? [],
+    projects: projects.data ?? [],
+  };
+}

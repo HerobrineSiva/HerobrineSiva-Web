@@ -13,11 +13,24 @@ const relationshipGroups = [
   ["Related projects", "relatedProjects"],
 ] as const;
 
+function formatIssuedDate(issuedOn: string | null) {
+  if (!issuedOn) return null;
+  try {
+    return new Intl.DateTimeFormat("en", {
+      dateStyle: "medium",
+      timeZone: "UTC",
+    }).format(new Date(`${issuedOn}T00:00:00Z`));
+  } catch {
+    return issuedOn;
+  }
+}
+
 export function CertificateDetail({ certificate }: CertificateDetailProps) {
   const relationships = relationshipGroups.flatMap(([label, key]) => {
     const records = certificate[key];
     return records.length > 0 ? [{ label, records }] : [];
   });
+  const formattedDate = formatIssuedDate(certificate.issued_on);
 
   return (
     <main className="certificate-page certificate-detail-page">
@@ -27,21 +40,19 @@ export function CertificateDetail({ certificate }: CertificateDetailProps) {
         </Link>
         <article className="certificate-detail">
           <header className="certificate-detail__header archive-surface">
-            <p className="page-eyebrow">CERTIFICATE / {certificate.status.toUpperCase()}</p>
+            <p className="page-eyebrow">
+              CERTIFICATE / {certificate.status.toUpperCase()}
+            </p>
             <h1 className="page-title">{certificate.title}</h1>
-            <p className="certificate-detail__issuer">{certificate.organization}</p>
-            <p className="certificate-detail__description">{certificate.description}</p>
+            <p className="certificate-detail__issuer">{certificate.issuer}</p>
+            <p className="certificate-detail__description">
+              {certificate.description}
+            </p>
             <dl className="certificate-detail__metadata">
-              {certificate.date && (
+              {formattedDate && (
                 <div>
                   <dt>Issued</dt>
-                  <dd>{certificate.date}</dd>
-                </div>
-              )}
-              {certificate.credentialId && (
-                <div>
-                  <dt>Credential reference</dt>
-                  <dd>{certificate.credentialId}</dd>
+                  <dd>{formattedDate}</dd>
                 </div>
               )}
               <div>
@@ -49,42 +60,23 @@ export function CertificateDetail({ certificate }: CertificateDetailProps) {
                 <dd>{certificate.status}</dd>
               </div>
             </dl>
-            {certificate.tags.length > 0 && (
-              <ul className="certificate-card__tags" aria-label="Certificate tags">
-                {certificate.tags.map((tag) => (
-                  <li key={tag}>{tag}</li>
-                ))}
-              </ul>
-            )}
           </header>
-          {(certificate.certificateUrl || certificate.media) && (
+          {certificate.media && (
             <section
               className="certificate-detail__evidence"
               aria-labelledby="certificate-evidence-title"
             >
               <p className="page-eyebrow">EVIDENCE</p>
               <h2 id="certificate-evidence-title">Certificate evidence</h2>
-              {certificate.media && (
-                <div className="certificate-detail__media">
-                  <Image
-                    src={certificate.media.src}
-                    alt={certificate.media.alt}
-                    fill
-                    sizes="(max-width: 760px) 90vw, 55vw"
-                    unoptimized
-                  />
-                </div>
-              )}
-              {certificate.certificateUrl && (
-                <a
-                  className="certificate-detail__evidence-link"
-                  href={certificate.certificateUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Open certificate evidence <span aria-hidden="true">↗</span>
-                </a>
-              )}
+              <div className="certificate-detail__media">
+                <Image
+                  src={certificate.media.src}
+                  alt={certificate.media.alt}
+                  fill
+                  sizes="(max-width: 760px) 90vw, 55vw"
+                  unoptimized
+                />
+              </div>
             </section>
           )}
           {relationships.map(({ label, records }) => (
@@ -94,7 +86,7 @@ export function CertificateDetail({ certificate }: CertificateDetailProps) {
               <ul>
                 {records.map((record) => (
                   <li key={record.id}>
-                      <Link href={record.href}>{record.label}</Link>
+                    <Link href={record.href}>{record.label}</Link>
                   </li>
                 ))}
               </ul>

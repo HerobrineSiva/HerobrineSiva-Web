@@ -1,19 +1,27 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PageContainer } from "@/components/site-shell/page-container";
 import { CertificateDetail } from "@/features/certificates/components/certificate-detail";
-import { getCertificateBySlug } from "@/features/certificates/data/certificates";
+import { getCertificateDetail } from "@/features/certificates/data/certificates";
 
 type CertificateRouteProps = PageProps<"/certificates/[slug]">;
 
-export async function generateMetadata({ params }: CertificateRouteProps): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: CertificateRouteProps): Promise<Metadata> {
   const { slug } = await params;
-  const certificate = getCertificateBySlug(slug);
+  const result = await getCertificateDetail(slug);
+
+  if (result.status !== "ready") {
+    return {
+      title: "Certificates — HEROBRINE — THE LEGACY ARCHIVE",
+    };
+  }
 
   return {
-    title: certificate
-      ? `${certificate.title} — Certificates — HEROBRINE — THE LEGACY ARCHIVE`
-      : "Certificate not found — HEROBRINE — THE LEGACY ARCHIVE",
-    description: certificate?.description,
+    title: `${result.certificate.title} — Certificates — HEROBRINE — THE LEGACY ARCHIVE`,
+    description: result.certificate.description,
   };
 }
 
@@ -21,11 +29,30 @@ export default async function CertificatePage({
   params,
 }: CertificateRouteProps) {
   const { slug } = await params;
-  const certificate = getCertificateBySlug(slug);
+  const result = await getCertificateDetail(slug);
 
-  if (!certificate) {
+  if (result.status === "error") {
+    return (
+      <main className="certificate-page certificate-detail-page">
+        <PageContainer>
+          <Link className="certificate-back-link" href="/certificates">
+            <span aria-hidden="true">←</span> All certificates
+          </Link>
+          <section className="certificate-detail archive-surface" role="alert">
+            <p className="page-eyebrow">ARCHIVE STATUS / UNAVAILABLE</p>
+            <h1 className="page-title">Certificate temporarily unavailable</h1>
+            <p className="certificate-detail__description">
+              The public certificate record could not be loaded at this time. Please try again later.
+            </p>
+          </section>
+        </PageContainer>
+      </main>
+    );
+  }
+
+  if (result.status === "not_found") {
     notFound();
   }
 
-  return <CertificateDetail certificate={certificate} />;
+  return <CertificateDetail certificate={result.certificate} />;
 }
