@@ -1016,6 +1016,9 @@ body {
 	padding: 1rem;
 }
 
+.certificate-detail__pdf iframe { width: 100%; min-height: 42rem; border: 1px solid rgba(203, 175, 104, .32); background: #080a09; }
+.certificate-detail__placeholder { color: var(--muted-foreground); }
+
 .certificate-detail__evidence-link {
 	margin-top: 0.75rem;
 }
@@ -3300,6 +3303,13 @@ body {
 	font-size: 0.68rem;
 	line-height: 1.65;
 }
+
+.certificate-admin-preview { display: block; width: min(100%, 28rem); max-height: 20rem; object-fit: contain; margin: 1rem 0; border: 1px solid rgba(203, 175, 104, .32); background: #080a09; }
+.certificate-admin-documents { display: grid; gap: .8rem; margin-top: 1rem; }
+.certificate-admin-document { padding: .85rem; border: 1px solid var(--archive-line); background: rgb(8 10 9 / 44%); }
+.certificate-admin-document p { margin: .25rem 0; color: var(--archive-muted); font-size: .74rem; overflow-wrap: anywhere; }
+.certificate-admin-document strong { color: var(--archive-ink); }
+.certificate-admin-pdf-preview { display: block; width: min(100%, 38rem); min-height: 28rem; margin-top: .8rem; border: 1px solid rgba(203, 175, 104, .32); background: #080a09; }
 
 .achievement-admin-form__actions,
 .achievement-admin-row-actions {

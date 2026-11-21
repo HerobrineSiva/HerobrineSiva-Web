@@ -147,3 +147,30 @@ export async function listPublicCertificateRelations(certificateIds: readonly st
     projects: projects.data ?? [],
   };
 }
+
+export type PublicCertificateMediaRow = {
+  media_id: string;
+  storage_path: string;
+  original_filename: string;
+  mime_type: "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
+  alt_text: string | null;
+};
+
+/** The RPC itself enforces certificate and media public eligibility. */
+export async function getPublicCertificatePrimaryMedia(certificateId: string) {
+  const database = getPublicSupabaseClient();
+  if (database.status !== "available") return database;
+  const { data, error } = await database.client.rpc("get_public_certificate_primary_media", {
+    requested_certificate_id: certificateId,
+  });
+  if (error) return { status: "error" as const, reason: "query_failed" as const };
+  return { status: "ready" as const, row: (data?.[0] ?? null) as PublicCertificateMediaRow | null, client: database.client };
+}
+
+export async function getPublicCertificateEvidence(certificateId: string) {
+  const database = getPublicSupabaseClient();
+  if (database.status !== "available") return database;
+  const { data, error } = await database.client.rpc("get_public_certificate_evidence", { requested_certificate_id: certificateId });
+  if (error) return { status: "error" as const, reason: "query_failed" as const };
+  return { status: "ready" as const, rows: (data ?? []) as PublicCertificateMediaRow[], client: database.client };
+}

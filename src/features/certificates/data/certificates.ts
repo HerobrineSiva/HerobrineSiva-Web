@@ -4,6 +4,8 @@ import type {
   CertificateArchiveState,
 } from "@/features/certificates/types";
 import {
+  getPublicCertificatePrimaryMedia,
+  getPublicCertificateEvidence,
   listPublicArchiveRecords,
   listPublicCertificateRelations,
 } from "@/services/database/public-archive";
@@ -28,6 +30,7 @@ function mapCertificate(
   achievementRows: readonly AchievementRelationRow[],
   skillRows: readonly SkillRelationRow[],
   projectRows: readonly ProjectRelationRow[],
+  media: Certificate["media"] = null,
 ): Certificate {
   const issuedOn = typeof row.issued_on === "string" ? row.issued_on : null;
   const verification =
@@ -45,7 +48,8 @@ function mapCertificate(
     issued_on: issuedOn,
     year: issuedOn ? Number(issuedOn.slice(0, 4)) : null,
     description: String(row.description),
-    media: null,
+    media,
+    supportingEvidence: [],
     relatedAchievements: achievementRows.flatMap((rel) =>
       rel.achievements
         ? [
@@ -110,14 +114,35 @@ async function getPublicCertificateRecords() {
   const projectRows =
     relations.projects as unknown as readonly ProjectRelationRow[];
 
-  const records = query.rows.map((row) =>
-    mapCertificate(
+  const records = await Promise.all(query.rows.map(async (row) => {
+    const publicMedia = await getPublicCertificatePrimaryMedia(String(row.id));
+    const publicEvidence = await getPublicCertificateEvidence(String(row.id));
+    let media: Certificate["media"] = null;
+    if (publicMedia.status === "ready" && publicMedia.row) {
+      const { data, error } = await publicMedia.client.storage
+        .from("archive-private")
+        .createSignedUrl(publicMedia.row.storage_path, 300);
+      if (!error && data?.signedUrl) {
+        media = {
+          src: data.signedUrl,
+          alt: publicMedia.row.alt_text || `${String(row.title)} certificate document`,
+          mediaType: publicMedia.row.mime_type === "application/pdf" ? "Document" : "Image",
+          filename: publicMedia.row.original_filename,
+        };
+      }
+    }
+    const supportingEvidence = publicEvidence.status === "ready" ? (await Promise.all(publicEvidence.rows.map(async (item) => {
+      const { data, error } = await publicEvidence.client.storage.from("archive-private").createSignedUrl(item.storage_path, 300);
+      return !error && data?.signedUrl ? { src: data.signedUrl, alt: item.alt_text || `${String(row.title)} supporting evidence`, mediaType: item.mime_type === "application/pdf" ? "Document" as const : "Image" as const, filename: item.original_filename } : null;
+    }))).filter((item): item is NonNullable<typeof item> => item !== null) : [];
+    return { ...mapCertificate(
       row,
       achievementRows.filter((rel) => rel.certificate_id === row.id),
       skillRows.filter((rel) => rel.certificate_id === row.id),
       projectRows.filter((rel) => rel.certificate_id === row.id),
-    ),
-  );
+      media,
+    ), supportingEvidence };
+  }));
 
   return { status: "ready" as const, records };
 }

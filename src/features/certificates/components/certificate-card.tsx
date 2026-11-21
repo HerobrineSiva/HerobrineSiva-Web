@@ -27,7 +27,7 @@ export function CertificateCard({ certificate }: CertificateCardProps) {
       aria-labelledby={`certificate-${certificate.slug}-title`}
     >
       <div className="certificate-card__artifact">
-        {certificate.media ? (
+        {certificate.media?.mediaType === "Image" ? (
           <Image
             className="certificate-card__media"
             src={certificate.media.src}
@@ -36,6 +36,8 @@ export function CertificateCard({ certificate }: CertificateCardProps) {
             sizes="(max-width: 760px) 90vw, 34vw"
             unoptimized
           />
+        ) : certificate.media?.mediaType === "Document" ? (
+          <div className="certificate-card__seal" aria-label="PDF certificate document"><span className="certificate-card__seal-mark">PDF</span><span className="certificate-card__seal-label">CERTIFICATE DOCUMENT</span></div>
         ) : (
           <div className="certificate-card__seal" aria-hidden="true">
             <span className="certificate-card__seal-mark">C</span>

@@ -15,6 +15,7 @@ export type CertificateMediaReference = {
   src: string;
   alt: string;
   mediaType: "Image" | "Document";
+  filename: string;
 };
 
 export type Certificate = {
@@ -26,6 +27,7 @@ export type Certificate = {
   year: number | null;
   description: string;
   media: CertificateMediaReference | null;
+  supportingEvidence: readonly CertificateMediaReference[];
   relatedAchievements: readonly CertificateRelation[];
   relatedSkills: readonly CertificateRelation[];
   relatedProjects: readonly CertificateRelation[];

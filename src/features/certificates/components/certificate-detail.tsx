@@ -61,22 +61,25 @@ export function CertificateDetail({ certificate }: CertificateDetailProps) {
               </div>
             </dl>
           </header>
-          {certificate.media && (
+          <section className="certificate-detail__evidence" aria-labelledby="certificate-evidence-title">
+            <p className="page-eyebrow">PRIMARY DOCUMENT</p>
+            <h2 id="certificate-evidence-title">Certificate document</h2>
+            {certificate.media ? (
+              certificate.media.mediaType === "Image" ? (
+                <div className="certificate-detail__media"><Image src={certificate.media.src} alt={certificate.media.alt} fill sizes="(max-width: 760px) 90vw, 70vw" unoptimized /></div>
+              ) : (
+                <div className="certificate-detail__pdf"><iframe title={`${certificate.title} PDF document`} src={certificate.media.src} /><a className="certificate-detail__evidence-link" href={certificate.media.src} target="_blank" rel="noreferrer">Open or download {certificate.media.filename}</a></div>
+              )
+            ) : <p className="certificate-detail__placeholder">No primary document has been archived for this certificate.</p>}
+          </section>
+          {certificate.supportingEvidence.length > 0 && (
             <section
               className="certificate-detail__evidence"
               aria-labelledby="certificate-evidence-title"
             >
-              <p className="page-eyebrow">EVIDENCE</p>
-              <h2 id="certificate-evidence-title">Certificate evidence</h2>
-              <div className="certificate-detail__media">
-                <Image
-                  src={certificate.media.src}
-                  alt={certificate.media.alt}
-                  fill
-                  sizes="(max-width: 760px) 90vw, 55vw"
-                  unoptimized
-                />
-              </div>
+              <p className="page-eyebrow">SUPPORTING EVIDENCE</p>
+              <h2>Supporting evidence</h2>
+              <ul>{certificate.supportingEvidence.map((item) => <li key={item.src}><a className="certificate-detail__evidence-link" href={item.src} target="_blank" rel="noreferrer">{item.mediaType === "Document" ? "Open PDF: " : "View image: "}{item.filename}</a></li>)}</ul>
             </section>
           )}
           {relationships.map(({ label, records }) => (

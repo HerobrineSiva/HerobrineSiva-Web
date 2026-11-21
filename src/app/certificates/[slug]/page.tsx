@@ -5,6 +5,10 @@ import { PageContainer } from "@/components/site-shell/page-container";
 import { CertificateDetail } from "@/features/certificates/components/certificate-detail";
 import { getCertificateDetail } from "@/features/certificates/data/certificates";
 
+// Signed storage URLs last five minutes; never cache this page beyond them.
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 type CertificateRouteProps = PageProps<"/certificates/[slug]">;
 
 export async function generateMetadata({
