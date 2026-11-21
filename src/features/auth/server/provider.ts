@@ -217,7 +217,11 @@ const realAuthProvider: AuthProvider = {
           (f) => f.factor_type === "totp" && f.status === "unverified",
         );
         for (const factor of unverified) {
-          await supabase.auth.mfa.unenroll({ factorId: factor.id });
+          try {
+            await supabase.auth.mfa.unenroll({ factorId: factor.id });
+          } catch {
+            // Ignore unenroll errors for stale unverified factors
+          }
         }
       }
 
