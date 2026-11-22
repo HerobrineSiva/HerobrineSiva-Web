@@ -1,18 +1,3 @@
-export const journeyStages = [
-  {
-    title: "Learn",
-    description: "A place for skills and ideas as they are explored.",
-  },
-  {
-    title: "Build",
-    description: "A place for projects when they are ready to be documented.",
-  },
-  {
-    title: "Record",
-    description: "A place for verified progress as it happens.",
-  },
-] as const;
-
 export const homepagePreviewAreas = [
   {
     slug: "projects",

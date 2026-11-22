@@ -29,12 +29,6 @@ export function ArchiveIdentity() {
                 Explore the profile
                 <span aria-hidden="true">→</span>
               </Link>
-              <Link
-                className="archive-cta archive-cta--secondary"
-                href="#journey-preview"
-              >
-                Follow the journey
-              </Link>
             </div>
             <div className="archive-identity__divider" aria-hidden="true" />
             <p className="archive-identity__credo">

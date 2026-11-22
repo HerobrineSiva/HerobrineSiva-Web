@@ -6,7 +6,7 @@ export function AdminDashboard() {
       <section className="admin-panel" aria-labelledby="admin-overview-title">
         <div className="admin-panel__heading">
           <p className="page-eyebrow">ARCHIVE OVERVIEW</p>
-          <h2 id="admin-overview-title">Current mission</h2>
+          <h2 id="admin-overview-title">Records at a glance</h2>
         </div>
 
         <div className="admin-overview-grid" aria-live="polite">

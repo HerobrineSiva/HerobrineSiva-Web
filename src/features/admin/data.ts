@@ -4,21 +4,10 @@ export const adminNavigationGroups = [
     items: [
       { href: "/admin/achievements", label: "Achievements" },
       { href: "/admin/certificates", label: "Certificates" },
+      { href: "/admin/media", label: "Media Library" },
       { href: "/admin/projects", label: "Projects" },
       { href: "/admin/skills", label: "Skills" },
     ],
-  },
-  {
-    title: "JOURNEY",
-    items: [
-      { href: "/admin/missions", label: "Missions" },
-      { href: "/admin/learning", label: "Learning" },
-      { href: "/admin/timeline", label: "Timeline" },
-    ],
-  },
-  {
-    title: "RESUME",
-    items: [{ href: "/admin/resume", label: "Resume Versions" }],
   },
   {
     title: "IDENTITY",
@@ -45,10 +34,6 @@ export const adminOverviewStats = [
   { label: "Certificates", value: 0, detail: "No credentials recorded yet." },
   { label: "Projects", value: 0, detail: "No build log entries yet." },
   { label: "Skills", value: 0, detail: "No capabilities listed yet." },
-  { label: "Missions", value: 0, detail: "No mission records yet." },
-  { label: "Learning", value: 0, detail: "No learning notes yet." },
-  { label: "Timeline", value: 0, detail: "No timeline events yet." },
-  { label: "Resume", value: 0, detail: "No resume versions yet." },
 ] as const;
 
 export const adminHealthChecks = [
@@ -68,11 +53,6 @@ export const adminHealthChecks = [
     detail: "Image requirements are prepared for the next module build.",
   },
   {
-    title: "Resume needs update",
-    state: "monitoring",
-    detail: "Resume review workflow is waiting for the first published version.",
-  },
-  {
     title: "Incomplete drafts",
     state: "monitoring",
     detail: "Draft warnings will appear once content is created.",
@@ -84,19 +64,15 @@ export const adminQuickActions = [
   { label: "Add Project", status: "coming soon" },
   { label: "Add Certificate", status: "coming soon" },
   { label: "Add Skill", status: "coming soon" },
-  { label: "Add Mission", status: "coming soon" },
   { label: "Review Drafts", status: "coming soon" },
 ] as const;
 
 export const adminModuleTitles: Record<string, string> = {
   achievements: "Achievements",
   certificates: "Certificates",
+  media: "Media Library",
   projects: "Projects",
   skills: "Skills",
-  missions: "Missions",
-  learning: "Learning",
-  timeline: "Timeline",
-  resume: "Resume Versions",
   identity: "Identity",
   socials: "Socials",
   guestbook: "Guestbook",
