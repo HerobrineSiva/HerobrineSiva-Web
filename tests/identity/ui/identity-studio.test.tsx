@@ -1,0 +1,256 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createDefaultProfileStudioConfig } from "@/features/identity/config";
+import type { IdentityStudioReadyData } from "@/features/identity/server/admin-repository";
+
+const collaborators = vi.hoisted(() => ({
+  saveIdentityDraftAction: vi.fn(),
+  uploadProfileAvatarAction: vi.fn(),
+  removeDraftAvatarAction: vi.fn(),
+  discardIdentityDraftAction: vi.fn(),
+  publishIdentityStudioAction: vi.fn(),
+  initializeOwnerProfileAction: vi.fn(),
+  refresh: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: collaborators.refresh }),
+}));
+vi.mock("@/features/identity/server/actions", () => ({
+  saveIdentityDraftAction: collaborators.saveIdentityDraftAction,
+  uploadProfileAvatarAction: collaborators.uploadProfileAvatarAction,
+  removeDraftAvatarAction: collaborators.removeDraftAvatarAction,
+  discardIdentityDraftAction: collaborators.discardIdentityDraftAction,
+  publishIdentityStudioAction: collaborators.publishIdentityStudioAction,
+}));
+vi.mock("@/features/socials/server/actions", () => ({
+  initializeOwnerProfileAction: collaborators.initializeOwnerProfileAction,
+}));
+
+import { IdentityStudio } from "@/features/identity/components/identity-studio";
+
+function makeReadyData(): IdentityStudioReadyData {
+  const baseConfig = createDefaultProfileStudioConfig();
+  return {
+    status: "ready",
+    profileId: "b2222222-2222-4222-8222-222222222222",
+    slug: "herobrinesiva",
+    draftConfig: baseConfig,
+    publishedConfig: baseConfig,
+    draftAvatar: null,
+    publishedAvatar: null,
+    draftVersion: 1,
+    publishedVersion: 1,
+    publishedAt: "2026-12-05T10:00:00Z",
+    hasUnpublishedChanges: false,
+    publicSocialLinks: {
+      status: "ready",
+      links: [
+        {
+          id: "link-1",
+          label: "GitHub",
+          platform: "github.com",
+          url: "https://github.com/HerobrineSiva",
+          sortOrder: 1,
+        },
+      ],
+    },
+  };
+}
+
+beforeEach(() => {
+  if (typeof URL.createObjectURL !== "function") {
+    URL.createObjectURL = vi.fn(() => "blob:mock-avatar");
+  }
+  if (typeof URL.revokeObjectURL !== "function") {
+    URL.revokeObjectURL = vi.fn();
+  }
+  collaborators.saveIdentityDraftAction.mockReset().mockResolvedValue({
+    status: "success",
+    message: "Draft saved.",
+    draftVersion: 2,
+    config: createDefaultProfileStudioConfig(),
+  });
+  collaborators.uploadProfileAvatarAction.mockReset().mockResolvedValue({
+    status: "success",
+    message: "Draft profile picture uploaded privately.",
+    draftVersion: 2,
+    avatar: {
+      mediaId: "e5555555-5555-4555-8555-555555555555",
+      signedUrl: "https://signed.example/draft-avatar.png",
+      expiresAt: 1999999999,
+      filename: "avatar.png",
+      mimeType: "image/png",
+      byteSize: 64,
+    },
+  });
+  collaborators.removeDraftAvatarAction.mockReset().mockResolvedValue({
+    status: "success",
+    message: "Draft profile picture removed.",
+    draftVersion: 3,
+    avatar: null,
+  });
+  collaborators.discardIdentityDraftAction.mockReset().mockResolvedValue({
+    status: "success",
+    message: "Draft reset to the currently published profile.",
+    draftVersion: 2,
+    config: createDefaultProfileStudioConfig(),
+    avatar: null,
+  });
+  collaborators.publishIdentityStudioAction.mockReset().mockResolvedValue({
+    status: "success",
+    message: "Profile changes published to /profile.",
+    draftVersion: 3,
+    publishedVersion: 2,
+    publishedAt: "2026-12-05T12:00:00Z",
+    config: createDefaultProfileStudioConfig(),
+  });
+  collaborators.refresh.mockReset();
+});
+
+describe("IdentityStudio UI", () => {
+  it("updates live preview immediately for identity edits, switches desktop/mobile viewports, and preserves public social links", () => {
+    render(<IdentityStudio data={makeReadyData()} />);
+    const preview = screen.getByLabelText("Live public profile preview");
+
+    expect(screen.getByText("Published & in sync")).toBeInTheDocument();
+    expect(within(preview).getByRole("link", { name: "Click here ↗" })).toHaveAttribute(
+      "href",
+      "https://github.com/HerobrineSiva",
+    );
+
+    fireEvent.change(screen.getByLabelText("Display name"), {
+      target: { value: "Sivasakthi Rajan S" },
+    });
+    expect(
+      within(preview).getByRole("heading", { level: 1, name: "Sivasakthi Rajan S" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Unpublished changes")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Biography (Overview · About)"), {
+      target: { value: "Documenting systems architecture." },
+    });
+    expect(
+      within(preview).getByText("Documenting systems architecture."),
+    ).toBeInTheDocument();
+
+    // Switch live preview to Mobile viewport
+    fireEvent.click(screen.getByRole("button", { name: "Mobile" }));
+    const canvas = preview.querySelector(".profile-studio-canvas");
+    expect(canvas?.getAttribute("data-viewport")).toBe("mobile");
+  });
+
+  it("supports typography, appearance, drag/keyboard layout reordering, undo/redo, draft save, and fresh MFA publish", async () => {
+    render(<IdentityStudio data={makeReadyData()} />);
+    const preview = screen.getByLabelText("Live public profile preview");
+
+    // Typography tab
+    fireEvent.click(screen.getByRole("tab", { name: "Typography" }));
+    fireEvent.change(screen.getByLabelText("Font family"), {
+      target: { value: "mono" },
+    });
+    const canvas = preview.querySelector(".profile-studio-canvas") as HTMLElement;
+    expect(canvas.style.fontFamily).toContain("monospace");
+
+    // Undo reverts font family
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(canvas.style.fontFamily).toContain("Georgia");
+
+    // Appearance tab
+    fireEvent.click(screen.getByRole("tab", { name: "Appearance" }));
+    fireEvent.change(screen.getByLabelText("Background mode"), {
+      target: { value: "solid" },
+    });
+    expect(canvas.style.background).not.toContain("radial-gradient");
+
+    // Layout tab keyboard + drag-and-drop reordering
+    fireEvent.click(screen.getByRole("tab", { name: "Layout" }));
+    fireEvent.click(screen.getByRole("button", { name: "Move Social Links up" }));
+    const slots = Array.from(preview.querySelectorAll(".profile-flow-slot"));
+    const socialsSlot = slots.find((el) => el.getAttribute("data-studio-section") === "socials");
+    const missionSlot = slots.find((el) => el.getAttribute("data-studio-section") === "mission");
+    expect(
+      Number(socialsSlot?.getAttribute("style")?.match(/--section-order-desktop:\s*(\d+)/)?.[1]),
+    ).toBeLessThan(
+      Number(missionSlot?.getAttribute("style")?.match(/--section-order-desktop:\s*(\d+)/)?.[1]),
+    );
+
+    // Save draft without publishing
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() => {
+      expect(collaborators.saveIdentityDraftAction).toHaveBeenCalledTimes(1);
+    });
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Publish to /profile" }),
+      ).toBeEnabled();
+    });
+    expect(collaborators.publishIdentityStudioAction).not.toHaveBeenCalled();
+
+    // Publish requires fresh TOTP confirmation
+    fireEvent.click(screen.getByRole("button", { name: "Publish to /profile" }));
+    expect(
+      screen.getByText("Publish Identity Studio changes to /profile"),
+    ).toBeInTheDocument();
+    expect(collaborators.publishIdentityStudioAction).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("Authenticator code"), {
+      target: { value: "123456" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm operation" }));
+
+    await waitFor(() => {
+      expect(collaborators.publishIdentityStudioAction).toHaveBeenCalledWith(
+        "123456",
+        expect.any(Object),
+        expect.any(Number),
+      );
+    });
+  });
+
+  it("uploads and removes private draft profile picture and resets draft to published", async () => {
+    render(<IdentityStudio data={makeReadyData()} />);
+    const preview = screen.getByLabelText("Live public profile preview");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Profile Picture" }));
+    const fileInput = screen.getByLabelText(
+      "Select image (JPEG, PNG, WebP · max 5 MiB)",
+    );
+    const pngFile = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], "portrait.png", {
+      type: "image/png",
+    });
+    fireEvent.change(fileInput, { target: { files: [pngFile] } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Upload private draft" }));
+    await waitFor(() => {
+      expect(collaborators.uploadProfileAvatarAction).toHaveBeenCalledTimes(1);
+    });
+    await waitFor(() => {
+      expect(within(preview).getByRole("img")).toHaveAttribute(
+        "src",
+        "https://signed.example/draft-avatar.png",
+      );
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove draft image" }));
+    await waitFor(() => {
+      expect(collaborators.removeDraftAvatarAction).toHaveBeenCalledTimes(1);
+    });
+
+    fireEvent.click(screen.getByRole("tab", { name: "Identity" }));
+    fireEvent.change(screen.getByLabelText("Display name"), {
+      target: { value: "Temporary Draft" },
+    });
+    expect(
+      within(preview).getByRole("heading", { level: 1, name: "Temporary Draft" }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset to published" }));
+    await waitFor(() => {
+      expect(collaborators.discardIdentityDraftAction).toHaveBeenCalledTimes(1);
+    });
+    expect(
+      within(preview).getByRole("heading", { level: 1, name: "HerobrineSiva" }),
+    ).toBeInTheDocument();
+  });
+});

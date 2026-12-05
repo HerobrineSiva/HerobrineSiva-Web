@@ -21,6 +21,7 @@ export const ALLOWED_FOLDERS = [
   "achievements",
   "gallery",
   "evidence",
+  "avatars",
   "general",
 ] as const;
 

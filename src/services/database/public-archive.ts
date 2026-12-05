@@ -34,7 +34,7 @@ const publicColumns: Record<PublicArchiveTable, string> = {
   learning_entries:
     "id,slug,title,body,entry_date,sort_order,visibility,publication_state,created_at,updated_at",
   knowledge_notes:
-    "id,slug,title,body,visibility,publication_state,sort_order,published_at,created_at,updated_at",
+    "id,parent_id,slug,title,description,icon,body,visibility,publication_state,sort_order,published_at,created_at,updated_at",
   timeline_events:
     "id,title,summary,occurred_at,achievement_id,certificate_id,project_id,mission_id,learning_entry_id,visibility,publication_state,sort_order,created_at,updated_at",
 };

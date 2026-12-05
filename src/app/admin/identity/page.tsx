@@ -1,6 +1,7 @@
-import { adminModuleTitles } from "@/features/admin/data";
-import { AdminSectionPlaceholder } from "@/features/admin/components/admin-section-placeholder";
+import { IdentityStudio } from "@/features/identity/components/identity-studio";
+import { getIdentityStudioData } from "@/features/identity/server/admin-repository";
 
-export default function AdminIdentityPage() {
-  return <AdminSectionPlaceholder title={adminModuleTitles.identity} />;
+export default async function AdminIdentityPage() {
+  const data = await getIdentityStudioData();
+  return <IdentityStudio data={data} />;
 }

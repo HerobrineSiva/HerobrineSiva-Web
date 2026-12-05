@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/features/auth/server/access";
+import { requireFreshAdminMfa } from "@/features/auth/server/fresh-mfa";
 import { getAdminSupabaseClient } from "@/services/database/server";
 import { createAdminSignedUrl, deleteMediaFile, uploadMedia } from "@/services/storage/server";
 import { validateCertificateForm } from "@/features/certificates/server/validation";
@@ -110,7 +111,14 @@ async function certificateSlug(database: Extract<Awaited<ReturnType<typeof getAd
 
 /** Uploads first, then links the file. These are separate systems and not atomic. */
 export async function uploadCertificateDocumentAction(formData: FormData): Promise<CertificateDocumentActionResult> {
-  await requireAdmin("/admin/certificates");
+  const mfa = await requireFreshAdminMfa(
+    formData.getAll("mfa_code"),
+    "/admin/certificates",
+  );
+  if (mfa.status !== "verified") {
+    return { success: false, message: mfa.message };
+  }
+
   const certificateId = formData.get("certificate_id");
   const role = formData.get("media_role");
   const file = formData.get("document");
@@ -159,8 +167,15 @@ export async function uploadCertificateDocumentAction(formData: FormData): Promi
   return { success: true, message: role === "primary" ? "Primary document uploaded; any prior primary is retained as evidence." : "Supporting evidence uploaded.", mediaId: upload.media.id };
 }
 
-export async function removeCertificateDocumentAssociationAction(certificateId: string, mediaId: string): Promise<CertificateDocumentActionResult> {
-  await requireAdmin("/admin/certificates");
+export async function removeCertificateDocumentAssociationAction(
+  certificateId: string,
+  mediaId: string,
+  code: unknown,
+): Promise<CertificateDocumentActionResult> {
+  const mfa = await requireFreshAdminMfa([code], "/admin/certificates");
+  if (mfa.status !== "verified") {
+    return { success: false, message: mfa.message };
+  }
   if (!UUID_PATTERN.test(certificateId) || !UUID_PATTERN.test(mediaId)) return { success: false, message: "Invalid certificate or media identifier." };
   const database = await getAdminSupabaseClient();
   if (database.status !== "available") return { success: false, message: "Admin database credentials are unavailable." };
@@ -188,7 +203,18 @@ export async function saveCertificateAction(
   _previousState: CertificateActionState,
   formData: FormData,
 ): Promise<CertificateActionState> {
-  await requireAdmin("/admin/certificates");
+  const mfa = await requireFreshAdminMfa(
+    formData.getAll("mfa_code"),
+    "/admin/certificates",
+  );
+  if (mfa.status !== "verified") {
+    return {
+      status: mfa.status,
+      fieldErrors: mfa.fieldError ? { mfa_code: mfa.fieldError } : undefined,
+      message: mfa.message,
+    };
+  }
+
   const validation = validateCertificateForm(formData);
   if (!validation.success) {
     return { status: "invalid", fieldErrors: validation.fieldErrors, message: "Review the highlighted certificate fields." };
@@ -289,4 +315,118 @@ export async function saveCertificateAction(
 
   invalidateCertificatePages(previousSlug, values.slug);
   return { status: "success", message: certificateId === values.id ? "Certificate updated." : "Certificate created." };
+}
+
+export async function deleteCertificateAction(
+  certificateId: string,
+  code: unknown,
+): Promise<CertificateActionState> {
+  const mfa = await requireFreshAdminMfa([code], "/admin/certificates");
+  if (mfa.status !== "verified") {
+    return {
+      status: mfa.status,
+      fieldErrors: mfa.fieldError ? { mfa_code: mfa.fieldError } : undefined,
+      message: mfa.message,
+    };
+  }
+  if (!UUID_PATTERN.test(certificateId)) {
+    return {
+      status: "invalid",
+      fieldErrors: { id: "The certificate identifier is invalid." },
+      message: "The certificate could not be deleted.",
+    };
+  }
+
+  const database = await getAdminSupabaseClient();
+  if (database.status !== "available") {
+    return {
+      status: database.status === "unavailable" ? "unavailable" : "error",
+      message: "Certificate storage is unavailable. No records were changed.",
+    };
+  }
+
+  const [
+    certificateResult,
+    privateMetadataResult,
+    achievementLinks,
+    skillLinks,
+    projectLinks,
+    mediaLinks,
+    timelineLinks,
+  ] = await Promise.all([
+    database.client
+      .from("certificates")
+      .select("id,slug")
+      .eq("id", certificateId)
+      .maybeSingle(),
+    database.client
+      .from("certificate_private_metadata")
+      .select("certificate_id")
+      .eq("certificate_id", certificateId),
+    database.client
+      .from("certificate_achievements")
+      .select("achievement_id")
+      .eq("certificate_id", certificateId),
+    database.client
+      .from("certificate_skills")
+      .select("skill_id")
+      .eq("certificate_id", certificateId),
+    database.client
+      .from("certificate_projects")
+      .select("project_id")
+      .eq("certificate_id", certificateId),
+    database.client
+      .from("certificate_media")
+      .select("media_id")
+      .eq("certificate_id", certificateId),
+    database.client
+      .from("timeline_events")
+      .select("id")
+      .eq("certificate_id", certificateId),
+  ]);
+  if (
+    certificateResult.error ||
+    privateMetadataResult.error ||
+    achievementLinks.error ||
+    skillLinks.error ||
+    projectLinks.error ||
+    mediaLinks.error ||
+    timelineLinks.error
+  ) {
+    return {
+      status: "error",
+      message:
+        "Certificate relationships could not be checked. Nothing was deleted.",
+    };
+  }
+  if (!certificateResult.data) {
+    return { status: "error", message: "The certificate record was not found." };
+  }
+  if ((timelineLinks.data?.length ?? 0) > 0) {
+    return {
+      status: "error",
+      message:
+        "This certificate is linked to timeline entries. Remove those references before deleting it; no records were changed.",
+    };
+  }
+
+  const { data: deleted, error: deleteError } = await database.client
+    .from("certificates")
+    .delete()
+    .eq("id", certificateId)
+    .select("id")
+    .maybeSingle();
+  if (deleteError || !deleted) {
+    return {
+      status: "error",
+      message: "The certificate could not be deleted. No media files were removed.",
+    };
+  }
+
+  invalidateCertificatePages(certificateResult.data.slug, certificateResult.data.slug);
+  return {
+    status: "success",
+    message:
+      "Certificate deleted. Its private metadata and association rows were removed; related records and media files remain.",
+  };
 }

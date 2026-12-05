@@ -18,6 +18,24 @@ export type SkillStatus = "Draft" | "Pending verification" | "Verified";
 
 export type SkillVisibility = "Public" | "Private" | "Unlisted";
 
+export type SkillLevelValue =
+  | "exploring"
+  | "learning"
+  | "practicing"
+  | "proficient"
+  | "advanced";
+
+export type SkillImportanceValue = "supporting" | "notable" | "core";
+
+export type SkillVerificationState =
+  | "draft"
+  | "pending_verification"
+  | "verified";
+
+export type SkillVisibilityState = "private" | "unlisted" | "public";
+
+export type SkillPublicationState = "draft" | "published" | "archived";
+
 export type SkillRelation = {
   id: string;
   label: string;
@@ -35,6 +53,7 @@ export type Skill = {
   importance: SkillImportance;
   status: SkillStatus;
   visibility: SkillVisibility;
+  publicationState: SkillPublicationState;
   featured: boolean;
   tags: readonly string[];
   relatedProjects: readonly SkillRelation[];

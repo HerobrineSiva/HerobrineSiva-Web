@@ -1,6 +1,7 @@
-import { adminModuleTitles } from "@/features/admin/data";
-import { AdminSectionPlaceholder } from "@/features/admin/components/admin-section-placeholder";
+import { SocialLinksManager } from "@/features/socials/components/social-links-manager";
+import { getAdminSocialLinks } from "@/features/socials/server/admin-repository";
 
-export default function AdminSocialsPage() {
-  return <AdminSectionPlaceholder title={adminModuleTitles.socials} />;
+export default async function AdminSocialsPage() {
+  const data = await getAdminSocialLinks();
+  return <SocialLinksManager data={data} />;
 }

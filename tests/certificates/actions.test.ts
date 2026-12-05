@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const collaborators = vi.hoisted(() => ({
   requireAdmin: vi.fn(),
+  requireFreshAdminMfa: vi.fn(),
   getAdminSupabaseClient: vi.fn(),
   uploadMedia: vi.fn(),
   deleteMediaFile: vi.fn(),
@@ -11,6 +12,7 @@ const collaborators = vi.hoisted(() => ({
 
 vi.mock("next/cache", () => ({ revalidatePath: collaborators.revalidatePath }));
 vi.mock("@/features/auth/server/access", () => ({ requireAdmin: collaborators.requireAdmin }));
+vi.mock("@/features/auth/server/fresh-mfa", () => ({ requireFreshAdminMfa: collaborators.requireFreshAdminMfa }));
 vi.mock("@/services/database/server", () => ({ getAdminSupabaseClient: collaborators.getAdminSupabaseClient }));
 vi.mock("@/services/storage/server", () => ({
   uploadMedia: collaborators.uploadMedia,
@@ -19,6 +21,7 @@ vi.mock("@/services/storage/server", () => ({
 }));
 
 import {
+  deleteCertificateAction,
   getCertificateDocumentPreviewAction,
   removeCertificateDocumentAssociationAction,
   saveCertificateAction,
@@ -52,7 +55,11 @@ function createClient(responder: Responder = defaultResponse) {
       get error() { return response().error; },
       eq(column: string, value: unknown) { return filter(table, operation, payload, [...conditions, [column, value]]); },
       in(column: string, values: unknown[]) { return Promise.resolve(respond(table, `${operation}-in`, values, [...conditions, [column, values]])); },
+      select: (columns: string) => filter(table, operation, columns, conditions),
       maybeSingle: () => Promise.resolve(respond(table, `${operation}-maybeSingle`, payload, conditions)),
+      then(resolve: (result: Result) => unknown, reject?: (error: unknown) => unknown) {
+        return Promise.resolve(respond(table, operation, payload, conditions)).then(resolve, reject);
+      },
     };
   };
   const from = vi.fn((table: string) => ({
@@ -77,6 +84,7 @@ function defaultResponse(call: Call): Result {
     return result(String(call.payload).includes("slug") && !String(call.payload).includes("id,") ? { slug: "new-slug" } : { id: certificateId, slug: "old-slug" });
   }
   if (call.operation === "insert-single" && call.table === "certificates") return result({ id: certificateId });
+  if (call.operation === "delete-maybeSingle" && call.table === "certificates") return result({ id: certificateId });
   if (call.operation === "select-maybeSingle" && call.table === "certificate_media") return result(null);
   if (call.operation === "select") return result([]);
   return result();
@@ -89,6 +97,7 @@ function setAvailable(client: ReturnType<typeof createClient>["client"]) {
 function validForm(overrides: Record<string, string> = {}) {
   const form = new FormData();
   for (const [key, value] of Object.entries({
+    mfa_code: "123456",
     slug: "new-slug", title: "Certificate", issuer: "Issuer", description: "Description",
     issued_on: "2026-01-01", verification: "verified", visibility: "public", publication_state: "published",
     sort_order: "3", credential_reference: "REF", private_notes: "Private note", ...overrides,
@@ -100,6 +109,7 @@ function documentForm(role: "primary" | "evidence" = "evidence") {
   const form = new FormData();
   form.set("certificate_id", certificateId);
   form.set("media_role", role);
+  form.set("mfa_code", "123456");
   form.set("document", new File(["document"], "credential.pdf", { type: "application/pdf" }));
   return form;
 }
@@ -110,6 +120,10 @@ function uploadSuccess() {
 
 beforeEach(() => {
   collaborators.requireAdmin.mockResolvedValue({ subject: "admin" });
+  collaborators.requireFreshAdminMfa.mockReset().mockResolvedValue({
+    status: "verified",
+    session: { subject: "admin", role: "owner", expiresAt: "" },
+  });
   collaborators.uploadMedia.mockReset();
   collaborators.deleteMediaFile.mockReset();
   collaborators.createAdminSignedUrl.mockReset();
@@ -121,6 +135,13 @@ describe("certificate server actions", () => {
     const mock = createClient(); setAvailable(mock.client);
     const form = validForm(); form.append("achievement_ids", achievementId); form.append("skill_ids", skillId); form.append("project_ids", projectId); form.append("media_ids", mediaId);
     await expect(saveCertificateAction({ status: "idle" }, form)).resolves.toEqual({ status: "success", message: "Certificate created." });
+    expect(collaborators.requireFreshAdminMfa).toHaveBeenCalledWith(
+      ["123456"],
+      "/admin/certificates",
+    );
+    expect(collaborators.requireFreshAdminMfa.mock.invocationCallOrder[0]).toBeLessThan(
+      collaborators.getAdminSupabaseClient.mock.invocationCallOrder[0],
+    );
     expect(mock.calls).toContainEqual(expect.objectContaining({ table: "certificates", operation: "insert", payload: expect.objectContaining({ slug: "new-slug" }) }));
     expect(mock.calls).toContainEqual(expect.objectContaining({ table: "certificate_private_metadata", operation: "upsert", payload: expect.objectContaining({ payload: expect.objectContaining({ certificate_id: certificateId, credential_reference: "REF" }) }) }));
     expect(mock.calls.filter((call) => call.table.startsWith("certificate_") && call.operation === "insert").map((call) => call.table)).toEqual(expect.arrayContaining(["certificate_achievements", "certificate_skills", "certificate_projects", "certificate_media"]));
@@ -187,10 +208,12 @@ describe("certificate server actions", () => {
   it.each([
     ["save", () => saveCertificateAction({ status: "idle" }, validForm())],
     ["upload", () => uploadCertificateDocumentAction(documentForm())],
-    ["remove", () => removeCertificateDocumentAssociationAction(certificateId, mediaId)],
+    ["remove", () => removeCertificateDocumentAssociationAction(certificateId, mediaId, "123456")],
     ["preview", () => getCertificateDocumentPreviewAction(certificateId, mediaId)],
   ])("prevents database and storage access when %s authorization rejects", async (_action, invoke) => {
-    const mock = createClient(); setAvailable(mock.client); collaborators.requireAdmin.mockRejectedValue(new Error("denied"));
+    const mock = createClient(); setAvailable(mock.client);
+    if (_action === "preview") collaborators.requireAdmin.mockRejectedValue(new Error("denied"));
+    else collaborators.requireFreshAdminMfa.mockRejectedValue(new Error("denied"));
     await expect(invoke()).rejects.toThrow("denied");
     expect(mock.from).not.toHaveBeenCalled(); expect(collaborators.uploadMedia).not.toHaveBeenCalled();
   });
@@ -199,6 +222,89 @@ describe("certificate server actions", () => {
     const mock = createClient(); setAvailable(mock.client);
     await expect(uploadCertificateDocumentAction(new FormData())).resolves.toEqual({ success: false, message: "Choose a certificate, a document role, and a non-empty file." });
     expect(mock.from).not.toHaveBeenCalled(); expect(collaborators.uploadMedia).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["invalid code", { status: "invalid", message: "Code expired." }],
+    ["missing verified factor", { status: "unavailable", message: "No verified TOTP." }],
+    ["failed challenge", { status: "error", message: "Challenge failed." }],
+  ])("blocks certificate save, document upload, association removal, and deletion after %s", async (_reason, failure) => {
+    const mock = createClient();
+    setAvailable(mock.client);
+    collaborators.requireFreshAdminMfa.mockResolvedValue(failure);
+
+    await expect(saveCertificateAction({ status: "idle" }, validForm())).resolves.toMatchObject({
+      status: failure.status,
+    });
+    await expect(uploadCertificateDocumentAction(documentForm())).resolves.toEqual({
+      success: false,
+      message: failure.message,
+    });
+    await expect(
+      removeCertificateDocumentAssociationAction(certificateId, mediaId, "123456"),
+    ).resolves.toEqual({ success: false, message: failure.message });
+    await expect(deleteCertificateAction(certificateId, "123456")).resolves.toMatchObject({
+      status: failure.status,
+    });
+    expect(mock.from).not.toHaveBeenCalled();
+    expect(collaborators.uploadMedia).not.toHaveBeenCalled();
+    expect(collaborators.deleteMediaFile).not.toHaveBeenCalled();
+  });
+
+  it("deletes only after checking all certificate relationships and preserves linked media", async () => {
+    const mock = createClient((call) =>
+      call.table === "certificates" && call.operation === "delete-maybeSingle"
+        ? result({ id: certificateId })
+        : defaultResponse(call),
+    );
+    setAvailable(mock.client);
+
+    await expect(deleteCertificateAction(certificateId, "123456")).resolves.toMatchObject({
+      status: "success",
+      message: expect.stringContaining("media files remain"),
+    });
+    expect(
+      mock.calls
+        .filter((call) => call.operation === "select" || call.operation === "select-maybeSingle")
+        .map((call) => call.table),
+    ).toEqual(expect.arrayContaining([
+      "certificates",
+      "certificate_private_metadata",
+      "certificate_achievements",
+      "certificate_skills",
+      "certificate_projects",
+      "certificate_media",
+      "timeline_events",
+    ]));
+    expect(mock.calls.some((call) => call.table === "media" && call.operation.startsWith("delete"))).toBe(false);
+    expect(collaborators.deleteMediaFile).not.toHaveBeenCalled();
+    expect(collaborators.revalidatePath).toHaveBeenCalledWith("/admin/certificates");
+  });
+
+  it("blocks deletion when timeline references exist or relationship inspection fails", async () => {
+    const timeline = createClient((call) =>
+      call.table === "timeline_events"
+        ? result([{ id: "timeline-1" }])
+        : defaultResponse(call),
+    );
+    setAvailable(timeline.client);
+    await expect(deleteCertificateAction(certificateId, "123456")).resolves.toMatchObject({
+      status: "error",
+      message: expect.stringContaining("timeline entries"),
+    });
+    expect(timeline.calls.some((call) => call.operation.startsWith("delete"))).toBe(false);
+
+    const failed = createClient((call) =>
+      call.table === "certificate_media" && call.operation === "select"
+        ? result(null, { message: "denied" })
+        : defaultResponse(call),
+    );
+    setAvailable(failed.client);
+    await expect(deleteCertificateAction(certificateId, "123456")).resolves.toMatchObject({
+      status: "error",
+      message: expect.stringContaining("could not be checked"),
+    });
+    expect(failed.calls.some((call) => call.operation.startsWith("delete"))).toBe(false);
   });
 
   it("uploads and links supporting evidence, preserving existing relationships", async () => {
@@ -231,20 +337,20 @@ describe("certificate server actions", () => {
 
   it("removes only a document association and leaves the stored media object untouched", async () => {
     const mock = createClient(); setAvailable(mock.client);
-    await expect(removeCertificateDocumentAssociationAction(certificateId, mediaId)).resolves.toMatchObject({ success: true, message: expect.stringContaining("stored media object was preserved") });
+    await expect(removeCertificateDocumentAssociationAction(certificateId, mediaId, "123456")).resolves.toMatchObject({ success: true, message: expect.stringContaining("stored media object was preserved") });
     expect(mock.calls).toContainEqual(expect.objectContaining({ table: "certificate_media", operation: "delete" }));
     expect(collaborators.deleteMediaFile).not.toHaveBeenCalled();
   });
 
   it("treats a successful zero-row relationship delete as a storage-preserving no-op", async () => {
     const mock = createClient((call) => call.table === "certificate_media" && call.operation === "delete" ? result([]) : defaultResponse(call)); setAvailable(mock.client);
-    await expect(removeCertificateDocumentAssociationAction(certificateId, mediaId)).resolves.toMatchObject({ success: true, message: expect.stringContaining("stored media object was preserved") });
+    await expect(removeCertificateDocumentAssociationAction(certificateId, mediaId, "123456")).resolves.toMatchObject({ success: true, message: expect.stringContaining("stored media object was preserved") });
     expect(collaborators.deleteMediaFile).not.toHaveBeenCalled();
   });
 
   it("returns removal errors without deleting underlying storage", async () => {
     const mock = createClient((call) => call.table === "certificate_media" && call.operation === "delete" ? result(null, { message: "denied" }) : defaultResponse(call)); setAvailable(mock.client);
-    await expect(removeCertificateDocumentAssociationAction(certificateId, mediaId)).resolves.toMatchObject({ success: false, message: expect.stringContaining("left untouched") });
+    await expect(removeCertificateDocumentAssociationAction(certificateId, mediaId, "123456")).resolves.toMatchObject({ success: false, message: expect.stringContaining("left untouched") });
     expect(collaborators.deleteMediaFile).not.toHaveBeenCalled();
   });
 

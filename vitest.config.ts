@@ -32,7 +32,13 @@ export default defineConfig({
         },
         test: {
           environment: "jsdom",
-          include: ["tests/certificates/ui/**/*.test.tsx"],
+          include: [
+            "tests/certificates/ui/**/*.test.tsx",
+            "tests/identity/**/*.test.tsx",
+            "tests/knowledge/**/*.test.tsx",
+            "tests/profile/**/*.test.tsx",
+            "tests/socials/**/*.test.tsx",
+          ],
           setupFiles: ["./tests/setup.ts", "./tests/setup-ui.ts"],
         },
       },

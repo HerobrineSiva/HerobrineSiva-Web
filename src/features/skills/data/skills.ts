@@ -2,10 +2,18 @@ import type { Skill, SkillArchiveState } from "@/features/skills/types";
 
 export const skills: readonly Skill[] = [];
 
-export function getPublicSkills() {
-  return skills.filter(
-    (skill) => skill.status === "Verified" && skill.visibility === "Public",
+export function isPublicSkill(
+  skill: Pick<Skill, "status" | "visibility" | "publicationState">,
+) {
+  return (
+    skill.status === "Verified" &&
+    skill.visibility === "Public" &&
+    skill.publicationState === "published"
   );
+}
+
+export function getPublicSkills() {
+  return skills.filter(isPublicSkill);
 }
 
 export function getFeaturedSkills() {

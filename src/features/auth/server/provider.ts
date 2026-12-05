@@ -13,7 +13,12 @@ export interface AuthProvider {
   getDatabaseAccessToken?(session: AuthSession): Promise<string | null>;
   beginMfaEnrollment?(session: AuthSession): Promise<{ qrCode?: string; secret?: string; uri?: string } | null>;
   verifyMfa?(session: AuthSession, code: string): Promise<boolean>;
+  verifyFreshMfa?(session: AuthSession, code: string): Promise<FreshMfaVerificationResult>;
 }
+
+export type FreshMfaVerificationResult =
+  | { status: "verified" }
+  | { status: "invalid" | "unavailable" | "error" };
 
 const realAuthProvider: AuthProvider = {
   async getSession(): Promise<AuthSession | null> {
@@ -277,6 +282,67 @@ const realAuthProvider: AuthProvider = {
       return !error;
     } catch {
       return false;
+    }
+  },
+
+  async verifyFreshMfa(
+    session: AuthSession,
+    code: string,
+  ): Promise<FreshMfaVerificationResult> {
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) return { status: "unavailable" };
+
+    try {
+      const { data: initialUserData, error: initialUserError } =
+        await supabase.auth.getUser();
+      const initialUser = initialUserData.user;
+      if (initialUserError || !initialUser || initialUser.id !== session.subject) {
+        return { status: "error" };
+      }
+
+      const { data: factors, error: factorError } =
+        await supabase.auth.mfa.listFactors();
+      if (factorError || !factors) return { status: "unavailable" };
+
+      const verifiedTotp = factors.all.find(
+        (factor) =>
+          factor.factor_type === "totp" && factor.status === "verified",
+      );
+      if (!verifiedTotp) return { status: "unavailable" };
+
+      const { data: verification, error: verificationError } =
+        await supabase.auth.mfa.challengeAndVerify({
+          factorId: verifiedTotp.id,
+          code,
+        });
+      if (verificationError) {
+        return {
+          status: verificationError.status === 400 ? "invalid" : "unavailable",
+        };
+      }
+      if (!verification?.user || verification.user.id !== initialUser.id) {
+        return { status: "error" };
+      }
+
+      const { data: confirmedUserData, error: confirmedUserError } =
+        await supabase.auth.getUser();
+      if (
+        confirmedUserError ||
+        !confirmedUserData.user ||
+        confirmedUserData.user.id !== initialUser.id
+      ) {
+        return { status: "error" };
+      }
+
+      const { data: assurance, error: assuranceError } =
+        await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (assuranceError || assurance.currentLevel !== "aal2") {
+        return { status: "error" };
+      }
+
+      return { status: "verified" };
+    } catch {
+      return { status: "error" };
     }
   },
 };

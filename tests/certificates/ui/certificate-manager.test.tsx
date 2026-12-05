@@ -12,6 +12,7 @@ const collaborators = vi.hoisted(() => ({
   upload: vi.fn(),
   remove: vi.fn(),
   preview: vi.fn(),
+  delete: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -23,6 +24,7 @@ vi.mock("@/features/certificates/server/actions", () => ({
   uploadCertificateDocumentAction: collaborators.upload,
   removeCertificateDocumentAssociationAction: collaborators.remove,
   getCertificateDocumentPreviewAction: collaborators.preview,
+  deleteCertificateAction: collaborators.delete,
 }));
 
 import { CertificateManager } from "@/features/certificates/components/certificate-manager";
@@ -289,7 +291,9 @@ describe("CertificateManager Component", () => {
     const user = userEvent.setup();
     render(<CertificateManager data={mockAdminData} initialEditId="cert-uuid-1" />);
 
-    await user.click(screen.getByRole("button", { name: "Save certificate" }));
+    await user.click(screen.getByRole("button", { name: "Continue to secure save" }));
+    await user.type(screen.getByLabelText("Authenticator code"), "123456");
+    await user.click(screen.getByRole("button", { name: "Confirm operation" }));
 
     await waitFor(() => {
       expect(screen.getByText("Title must not be empty.")).toBeInTheDocument();
@@ -345,7 +349,7 @@ describe("CertificateManager Component", () => {
     render(<CertificateManager data={mockAdminData} initialEditId="cert-uuid-1" />);
 
     // Click upload without selecting a file first
-    const uploadButton = screen.getByRole("button", { name: /upload primary document/i });
+    const uploadButton = screen.getByRole("button", { name: /primary document upload/i });
     await user.click(uploadButton);
     expect(
       screen.getByText("Select a JPEG, PNG, WebP, or PDF document first."),
@@ -367,11 +371,14 @@ describe("CertificateManager Component", () => {
       message: "Supporting evidence uploaded successfully.",
     });
 
-    const uploadEvidenceButton = screen.getByRole("button", { name: "Upload evidence" });
+    const uploadEvidenceButton = screen.getByRole("button", { name: /secure evidence upload/i });
     await user.click(uploadEvidenceButton);
+    await user.type(screen.getByLabelText("Authenticator code"), "123456");
+    await user.click(screen.getByRole("button", { name: "Confirm operation" }));
 
     await waitFor(() => {
       expect(collaborators.upload).toHaveBeenCalledTimes(1);
+      expect(collaborators.upload.mock.calls[0]?.[0].get("mfa_code")).toBe("123456");
       expect(screen.getByText("Supporting evidence uploaded successfully.")).toBeInTheDocument();
       expect(collaborators.refresh).toHaveBeenCalled();
     });
@@ -407,11 +414,32 @@ describe("CertificateManager Component", () => {
 
     const removeButtons = screen.getAllByRole("button", { name: "Remove association" });
     await user.click(removeButtons[0]);
+    await user.type(screen.getByLabelText("Authenticator code"), "123456");
+    await user.click(screen.getByRole("button", { name: "Confirm operation" }));
 
     await waitFor(() => {
-      expect(collaborators.remove).toHaveBeenCalledWith("cert-uuid-1", "doc-pending-1");
+      expect(collaborators.remove).toHaveBeenCalledWith("cert-uuid-1", "doc-pending-1", "123456");
       expect(screen.getByText("Document association removed.")).toBeInTheDocument();
       expect(collaborators.refresh).toHaveBeenCalled();
+    });
+  });
+
+  it("requires a fresh code and explicit destructive confirmation before deleting a certificate", async () => {
+    const user = userEvent.setup();
+    collaborators.delete.mockResolvedValueOnce({
+      status: "success",
+      message: "Certificate deleted. Its linked records and media files remain.",
+    });
+    render(<CertificateManager data={mockAdminData} />);
+
+    await user.click(screen.getByRole("button", { name: "Delete AWS Solutions Architect" }));
+    expect(screen.getByText(/linked achievements, skills, projects, and media files remain/i)).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Authenticator code"), "123456");
+    await user.click(screen.getByRole("button", { name: "Confirm operation" }));
+
+    await waitFor(() => {
+      expect(collaborators.delete).toHaveBeenCalledWith("cert-uuid-1", "123456");
+      expect(screen.getByText(/Certificate deleted/)).toBeInTheDocument();
     });
   });
 });

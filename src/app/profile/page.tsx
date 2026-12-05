@@ -1,27 +1,33 @@
 import type { Metadata } from "next";
-import { ProfileHero } from "@/features/profile/components/profile-hero";
-import { ProfileIdentity } from "@/features/profile/components/profile-identity";
-import { ProfileMission } from "@/features/profile/components/profile-mission";
-import { ProfileOverview } from "@/features/profile/components/profile-overview";
-import { ProfileSkills } from "@/features/profile/components/profile-skills";
-import { PageContainer } from "@/components/site-shell/page-container";
+import { ProfileView } from "@/features/profile/components/profile-view";
+import { getPublicProfileStudio } from "@/features/profile/server/public-profile-studio";
+import { listPublicSocialLinks } from "@/features/profile/server/public-social-links";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export const metadata: Metadata = {
   title: "PROFILE — HEROBRINE — THE LEGACY ARCHIVE",
 };
 
-export default function ProfilePage() {
+export default async function ProfilePage() {
+  const [studio, socialLinks] = await Promise.all([
+    getPublicProfileStudio(),
+    listPublicSocialLinks(),
+  ]);
+
+  if (studio.status !== "ready") {
+    return null;
+  }
+
   return (
-    <main className="profile-page">
-      <PageContainer>
-        <ProfileHero />
-        <div className="profile-content-grid">
-          <ProfileOverview />
-          <ProfileIdentity />
-          <ProfileSkills />
-        </div>
-        <ProfileMission />
-      </PageContainer>
+    <main>
+      <ProfileView
+        avatarUrl={studio.avatarUrl}
+        config={studio.config}
+        socialLinks={socialLinks}
+        viewport="responsive"
+      />
     </main>
   );
 }

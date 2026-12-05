@@ -4,6 +4,7 @@ export const adminNavigationGroups = [
     items: [
       { href: "/admin/achievements", label: "Achievements" },
       { href: "/admin/certificates", label: "Certificates" },
+      { href: "/admin/knowledge", label: "Knowledge" },
       { href: "/admin/media", label: "Media Library" },
       { href: "/admin/projects", label: "Projects" },
       { href: "/admin/skills", label: "Skills" },
@@ -12,7 +13,7 @@ export const adminNavigationGroups = [
   {
     title: "IDENTITY",
     items: [
-      { href: "/admin/identity", label: "Identity" },
+      { href: "/admin/identity", label: "Identity Studio" },
       { href: "/admin/socials", label: "Socials" },
     ],
   },
@@ -70,10 +71,11 @@ export const adminQuickActions = [
 export const adminModuleTitles: Record<string, string> = {
   achievements: "Achievements",
   certificates: "Certificates",
+  knowledge: "Knowledge Studio",
   media: "Media Library",
   projects: "Projects",
   skills: "Skills",
-  identity: "Identity",
+  identity: "Identity Studio",
   socials: "Socials",
   guestbook: "Guestbook",
   settings: "Settings",
