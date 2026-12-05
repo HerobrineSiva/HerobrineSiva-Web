@@ -5819,3 +5819,426 @@ body {
 		position: static;
 	}
 }
+
+.hall-of-fame-page {
+	flex: 1;
+	padding-block: clamp(3rem, 7vw, 6rem);
+}
+
+.hall-of-fame-heading {
+	max-width: 54rem;
+	margin: 0 auto clamp(2.5rem, 6vw, 5rem);
+	text-align: center;
+}
+
+.hall-of-fame-heading__rule {
+	display: block;
+	width: 2rem;
+	height: 1px;
+	margin: 1.1rem auto 1.25rem;
+	background: var(--archive-gold);
+}
+
+.hall-of-fame-heading h1 {
+	margin: 0;
+	color: var(--archive-ink);
+	font-family: Georgia, "Times New Roman", serif;
+	font-size: clamp(2.7rem, 8vw, 5.8rem);
+	font-weight: 400;
+	letter-spacing: 0.045em;
+	line-height: 1.05;
+}
+
+.hall-of-fame-heading > p:last-child {
+	max-width: 38rem;
+	margin: 1.15rem auto 0;
+	color: var(--archive-muted);
+	font-size: 0.86rem;
+	line-height: 1.8;
+}
+
+.hall-of-fame-feed {
+	width: min(100%, 54rem);
+	margin-inline: auto;
+}
+
+.hall-of-fame-feed__posts {
+	display: grid;
+	gap: clamp(1.25rem, 3vw, 2rem);
+}
+
+.hall-of-fame-card {
+	min-width: 0;
+	overflow: hidden;
+	border: 1px solid var(--archive-line);
+	background: linear-gradient(155deg, rgb(17 23 19 / 86%), rgb(8 10 9 / 84%));
+	box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 18%);
+}
+
+.hall-of-fame-card__header {
+	display: grid;
+	gap: 0.65rem;
+	padding: clamp(1.2rem, 4vw, 2.4rem) clamp(1.2rem, 5vw, 3rem) 1.35rem;
+}
+
+.hall-of-fame-card__header .page-eyebrow {
+	margin: 0;
+	color: var(--archive-gold);
+	font-size: 0.6rem;
+	letter-spacing: 0.15em;
+}
+
+.hall-of-fame-card__header time {
+	color: var(--archive-muted);
+	font-size: 0.7rem;
+	letter-spacing: 0.04em;
+}
+
+.hall-of-fame-card__header h2 {
+	margin: 0.25rem 0 0;
+	font-family: Georgia, "Times New Roman", serif;
+	font-size: clamp(1.45rem, 4vw, 2.15rem);
+	font-weight: 400;
+	line-height: 1.25;
+}
+
+.hall-of-fame-gallery {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.35rem;
+	background: rgb(0 0 0 / 28%);
+}
+
+.hall-of-fame-gallery__image {
+	position: relative;
+	min-width: 0;
+	min-height: 16rem;
+	aspect-ratio: 16 / 9;
+	margin: 0;
+	overflow: hidden;
+	background: rgb(17 23 19 / 85%);
+}
+
+.hall-of-fame-gallery__image img {
+	object-fit: cover;
+}
+
+.hall-of-fame-gallery--2,
+.hall-of-fame-gallery--3 {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.hall-of-fame-gallery--2 .hall-of-fame-gallery__image:first-child,
+.hall-of-fame-gallery--3 .hall-of-fame-gallery__image:first-child {
+	grid-column: 1 / -1;
+	aspect-ratio: 16 / 8;
+}
+
+.hall-of-fame-card__story {
+	display: grid;
+	gap: 1rem;
+	padding: clamp(1.2rem, 5vw, 2.5rem) clamp(1.2rem, 5vw, 3rem);
+	color: #d7d9d2;
+	font-size: 0.91rem;
+	line-height: 1.85;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.hall-of-fame-card__story p {
+	margin: 0;
+	white-space: pre-wrap;
+}
+
+.hall-of-fame-card__footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 1rem 1.5rem;
+	padding: 1rem clamp(1.2rem, 5vw, 3rem);
+	border-top: 1px solid var(--archive-line);
+}
+
+.hall-of-fame-text-button {
+	display: inline-flex;
+	min-height: 2.5rem;
+	align-items: center;
+	gap: 0.55rem;
+	padding: 0.45rem 0.7rem;
+	border: 1px solid transparent;
+	background: transparent;
+	color: var(--archive-muted);
+	font: inherit;
+	font-size: 0.7rem;
+	cursor: pointer;
+	text-decoration: none;
+}
+
+.hall-of-fame-text-button:hover {
+	border-color: rgb(181 155 98 / 35%);
+	color: var(--archive-ink);
+}
+
+.hall-of-fame-state {
+	display: grid;
+	justify-items: center;
+	gap: 0.8rem;
+	padding: clamp(2rem, 8vw, 5rem) 1.5rem;
+	border: 1px solid var(--archive-line);
+	background: rgb(17 23 19 / 45%);
+	text-align: center;
+}
+
+.hall-of-fame-state .page-eyebrow {
+	margin: 0;
+}
+
+.hall-of-fame-state h2 {
+	max-width: 34rem;
+	margin: 0;
+	font-family: Georgia, "Times New Roman", serif;
+	font-size: clamp(1.5rem, 4vw, 2.25rem);
+	font-weight: 400;
+	line-height: 1.3;
+}
+
+.hall-of-fame-state p {
+	max-width: 36rem;
+	margin: 0;
+	color: var(--archive-muted);
+	font-size: 0.8rem;
+	line-height: 1.7;
+}
+
+.hall-of-fame-state__mark {
+	color: var(--archive-gold);
+	font-size: 1.4rem;
+}
+
+.hall-of-fame-feed__older {
+	display: grid;
+	justify-items: center;
+	gap: 0.7rem;
+	padding-block: 2rem;
+}
+
+.hall-of-fame-feed__older > p {
+	margin: 0;
+	color: #e4b0a0;
+	font-size: 0.72rem;
+}
+
+.hall-of-fame-loading {
+	display: grid;
+	width: min(100%, 54rem);
+	gap: 1rem;
+	margin-inline: auto;
+}
+
+.hall-of-fame-loading span {
+	display: block;
+	min-height: 12rem;
+	border: 1px solid var(--archive-line);
+	background: linear-gradient(100deg, rgb(17 23 19 / 45%), rgb(241 240 232 / 5%), rgb(17 23 19 / 45%));
+	background-size: 200% 100%;
+	animation: hall-of-fame-shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes hall-of-fame-shimmer {
+	to { background-position: -200% 0; }
+}
+
+.hall-admin {
+	display: grid;
+	gap: 1.25rem;
+}
+
+.hall-admin__intro {
+	gap: 1rem;
+}
+
+.hall-admin-post-list {
+	display: grid;
+	gap: 0.8rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.hall-admin-post {
+	display: grid;
+	min-width: 0;
+	gap: 1rem;
+	padding: 1rem;
+	border: 1px solid var(--archive-line);
+	background: rgb(8 10 9 / 34%);
+}
+
+.hall-admin-post__heading {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 0.8rem;
+}
+
+.hall-admin-post__heading h3 {
+	margin: 0.2rem 0;
+	color: var(--archive-ink);
+	font-family: Georgia, "Times New Roman", serif;
+	font-size: 1.1rem;
+	font-weight: 400;
+}
+
+.hall-admin-post__heading p:not(.page-eyebrow) {
+	margin: 0;
+	color: var(--archive-muted);
+	font-size: 0.65rem;
+}
+
+.hall-admin-post__editor,
+.hall-admin-post__comments {
+	padding-top: 0.8rem;
+	border-top: 1px solid var(--archive-line);
+}
+
+.hall-admin-post__editor > summary,
+.hall-admin-post__comments > summary {
+	min-height: 2.4rem;
+	padding-block: 0.45rem;
+	color: var(--archive-gold);
+	font-size: 0.7rem;
+	cursor: pointer;
+}
+
+.hall-admin-editor {
+	margin-top: 0.8rem;
+}
+
+.hall-admin-editor .achievement-admin-field > span small {
+	color: var(--archive-muted);
+	font-weight: 400;
+}
+
+.hall-admin-images {
+	display: grid;
+	gap: 0.75rem;
+	margin: 0;
+	padding: 0.8rem;
+	border: 1px solid var(--archive-line);
+}
+
+.hall-admin-images legend {
+	padding-inline: 0.3rem;
+	color: var(--archive-ink);
+	font-size: 0.68rem;
+}
+
+.hall-admin-images__grid,
+.hall-admin-preview__images {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+	gap: 0.65rem;
+}
+
+.hall-admin-image-choice {
+	position: relative;
+	display: grid;
+	min-height: 6rem;
+	align-content: end;
+	overflow: hidden;
+	border: 1px solid var(--archive-line);
+	background: var(--archive-void);
+}
+
+.hall-admin-image-choice img {
+	object-fit: cover;
+}
+
+.hall-admin-image-choice input,
+.hall-admin-image-choice span {
+	position: relative;
+	z-index: 1;
+}
+
+.hall-admin-image-choice input {
+	width: 1rem;
+	height: 1rem;
+	margin: 0.5rem 0.5rem 0.2rem;
+	accent-color: var(--archive-gold);
+}
+
+.hall-admin-image-choice span {
+	padding: 0.35rem 0.5rem;
+	background: rgb(8 10 9 / 86%);
+	color: var(--archive-ink);
+	font-size: 0.57rem;
+	overflow-wrap: anywhere;
+}
+
+.hall-admin-preview {
+	display: grid;
+	gap: 0.65rem;
+	padding: 0.8rem;
+	border: 1px solid var(--archive-line);
+	background: rgb(8 10 9 / 34%);
+}
+
+.hall-admin-preview > .page-eyebrow {
+	margin: 0;
+}
+
+.hall-admin-preview__images img {
+	width: 100%;
+	max-height: 12rem;
+	object-fit: cover;
+	border: 1px solid var(--archive-line);
+}
+
+.hall-admin-preview h3 {
+	margin: 0;
+	color: var(--archive-ink);
+	font-family: Georgia, "Times New Roman", serif;
+	font-size: 1.1rem;
+	font-weight: 400;
+}
+
+.hall-admin-preview__story {
+	margin: 0;
+	color: var(--archive-muted);
+	font-size: 0.72rem;
+	line-height: 1.7;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.hall-admin :is(button, input, textarea, summary):focus-visible {
+	outline: 2px solid var(--archive-gold);
+	outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+	.hall-of-fame-gallery--2,
+	.hall-of-fame-gallery--3 {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.hall-of-fame-gallery--2 .hall-of-fame-gallery__image:first-child,
+	.hall-of-fame-gallery--3 .hall-of-fame-gallery__image:first-child {
+		grid-column: auto;
+	}
+
+	.hall-of-fame-gallery__image {
+		min-height: 12rem;
+	}
+
+	.hall-admin-post__heading {
+		display: grid;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.hall-of-fame-loading span {
+		animation: none;
+	}
+}

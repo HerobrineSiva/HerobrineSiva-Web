@@ -1,7 +1,8 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { requireAdmin } from "@/features/auth/server/access";
-import { getAuthProvider } from "@/features/auth/server/provider";
+import { getAuthProvider, getAuthState } from "@/features/auth/server/provider";
+import type { AuthSession } from "@/features/auth/types";
 
 export type DatabaseClientResult =
   | { status: "available"; client: SupabaseClient }
@@ -111,6 +112,41 @@ function tokenMatchesSession(accessToken: string, subject: string) {
   }
 }
 
+async function getClientForSession(
+  session: AuthSession,
+  configuration: SupabaseConfiguration,
+): Promise<DatabaseClientResult> {
+  const provider = getAuthProvider();
+  if (!provider?.getDatabaseAccessToken) {
+    return {
+      status: "unavailable",
+      reason: "provider_not_configured",
+    };
+  }
+
+  let accessToken: string | null;
+  try {
+    accessToken = await provider.getDatabaseAccessToken(session);
+  } catch {
+    return { status: "error", reason: "provider_error" };
+  }
+  if (!accessToken || !tokenMatchesSession(accessToken, session.subject)) {
+    return {
+      status: "unavailable",
+      reason: "database_token_unavailable",
+    };
+  }
+
+  try {
+    return {
+      status: "available",
+      client: createServerClient(configuration, accessToken),
+    };
+  } catch {
+    return { status: "error", reason: "client_initialization_failed" };
+  }
+}
+
 export function getPublicSupabaseClient(): DatabaseClientResult {
   const configured = getConfiguration();
   if (configured.status !== "available") {
@@ -127,6 +163,28 @@ export function getPublicSupabaseClient(): DatabaseClientResult {
   }
 }
 
+export async function getAuthenticatedSupabaseClient(): Promise<
+  DatabaseClientResult | { status: "unauthenticated" }
+> {
+  const authState = await getAuthState();
+  if (authState.status === "unauthenticated") {
+    return { status: "unauthenticated" };
+  }
+  if (authState.status !== "authenticated") {
+    if (authState.status === "error") {
+      return { status: "error", reason: "provider_error" };
+    }
+    return { status: "unavailable", reason: "provider_not_configured" };
+  }
+
+  const configured = getConfiguration();
+  if (configured.status !== "available") {
+    return configured;
+  }
+
+  return getClientForSession(authState.session, configured.configuration);
+}
+
 export async function getAdminSupabaseClient(): Promise<DatabaseClientResult> {
   const session = await requireAdmin();
   const configured = getConfiguration();
@@ -134,28 +192,5 @@ export async function getAdminSupabaseClient(): Promise<DatabaseClientResult> {
     return configured;
   }
 
-  const provider = getAuthProvider();
-  if (!provider?.getDatabaseAccessToken) {
-    return { status: "unavailable", reason: "provider_not_configured" };
-  }
-
-  let accessToken: string | null;
-  try {
-    accessToken = await provider.getDatabaseAccessToken(session);
-  } catch {
-    return { status: "error", reason: "provider_error" };
-  }
-
-  if (!accessToken || !tokenMatchesSession(accessToken, session.subject)) {
-    return { status: "unavailable", reason: "database_token_unavailable" };
-  }
-
-  try {
-    return {
-      status: "available",
-      client: createServerClient(configured.configuration, accessToken),
-    };
-  } catch {
-    return { status: "error", reason: "client_initialization_failed" };
-  }
+  return getClientForSession(session, configured.configuration);
 }

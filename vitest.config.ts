@@ -36,6 +36,7 @@ export default defineConfig({
             "tests/certificates/ui/**/*.test.tsx",
             "tests/identity/**/*.test.tsx",
             "tests/knowledge/**/*.test.tsx",
+            "tests/hall-of-fame/**/*.test.tsx",
             "tests/profile/**/*.test.tsx",
             "tests/socials/**/*.test.tsx",
           ],

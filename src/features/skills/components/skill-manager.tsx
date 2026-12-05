@@ -24,6 +24,7 @@ import {
   type SkillRelationshipInput,
 } from "@/features/skills/server/validation";
 import { filterAndSortSkills } from "@/features/skills/components/skill-admin-filters";
+import { FreshMfaConfirmation } from "@/features/auth/components/fresh-mfa-confirmation";
 
 const initialActionState: SkillActionState = { status: "idle" };
 
@@ -203,6 +204,7 @@ function SkillEditor({
   onCancel: () => void;
 }) {
   const [state, setState] = useState(initialActionState);
+  const [confirming, setConfirming] = useState(false);
 
   const formRef = useRef<HTMLFormElement>(null);
   const defaults = skillFormDefaults(record);
