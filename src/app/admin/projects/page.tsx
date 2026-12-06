@@ -1,6 +1,9 @@
-import { adminModuleTitles } from "@/features/admin/data";
-import { AdminSectionPlaceholder } from "@/features/admin/components/admin-section-placeholder";
+import { ProjectsStudio } from "@/features/projects/components/projects-studio";
+import { getProjectsAdminData } from "@/features/projects/server/admin-repository";
 
-export default function AdminProjectsPage() {
-  return <AdminSectionPlaceholder title={adminModuleTitles.projects} />;
+export const dynamic = "force-dynamic";
+
+export default async function AdminProjectsPage() {
+  const data = await getProjectsAdminData();
+  return <ProjectsStudio data={data} />;
 }

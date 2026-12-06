@@ -1,13 +1,19 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProjectDetail } from "@/features/projects/components/project-detail";
-import { getProjectBySlug } from "@/features/projects/data/projects";
+import { getPublicProjectBySlug } from "@/features/projects/server/public-repository";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 type ProjectRouteProps = PageProps<"/projects/[slug]">;
 
-export async function generateMetadata({ params }: ProjectRouteProps): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: ProjectRouteProps): Promise<Metadata> {
   const { slug } = await params;
-  const project = getProjectBySlug(slug);
+  const result = await getPublicProjectBySlug(slug);
+  const project = result.status === "ready" ? result.project : null;
 
   return {
     title: project
@@ -21,11 +27,11 @@ export default async function ProjectDetailPage({
   params,
 }: ProjectRouteProps) {
   const { slug } = await params;
-  const project = getProjectBySlug(slug);
+  const result = await getPublicProjectBySlug(slug);
 
-  if (!project) {
+  if (result.status !== "ready") {
     notFound();
   }
 
-  return <ProjectDetail project={project} />;
+  return <ProjectDetail project={result.project} />;
 }

@@ -19,6 +19,7 @@ export type AllowedMimeType = (typeof ALLOWED_MIME_TYPES)[number];
 export const ALLOWED_FOLDERS = [
   "certificates",
   "achievements",
+  "projects",
   "gallery",
   "evidence",
   "avatars",

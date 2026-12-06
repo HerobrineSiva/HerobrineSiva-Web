@@ -28,17 +28,21 @@ export function ProjectCard({ project }: ProjectCardProps) {
         </h2>
         <p className="project-card__summary">{project.summary}</p>
 
-        <ul className="project-card__categories" aria-label="Project categories">
-          {project.categories.map((category) => (
-            <li key={category}>{category}</li>
-          ))}
-        </ul>
+        {project.categories.length > 0 && (
+          <ul className="project-card__categories" aria-label="Project categories">
+            {project.categories.map((category) => (
+              <li key={category}>{category}</li>
+            ))}
+          </ul>
+        )}
 
-        <ul className="project-card__technologies" aria-label="Technologies">
-          {project.technologies.map((technology) => (
-            <li key={technology}>{technology}</li>
-          ))}
-        </ul>
+        {project.technologies.length > 0 && (
+          <ul className="project-card__technologies" aria-label="Technologies">
+            {project.technologies.map((technology) => (
+              <li key={technology}>{technology}</li>
+            ))}
+          </ul>
+        )}
 
         <dl className="project-card__details">
           <div>
@@ -54,7 +58,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
           </Link>
           {project.sourceUrl && (
             <a href={project.sourceUrl} target="_blank" rel="noreferrer">
-              Source
+              GitHub
             </a>
           )}
           {project.demoUrl && (
