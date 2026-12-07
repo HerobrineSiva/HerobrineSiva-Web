@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site-shell/site-header";
+import { VisitorAnalytics } from "@/features/visitor-intelligence/components/visitor-analytics";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -14,6 +15,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="archive-app">
           <SiteHeader />
           {children}
+          <VisitorAnalytics />
         </div>
       </body>
     </html>

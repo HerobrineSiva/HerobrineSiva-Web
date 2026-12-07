@@ -7,7 +7,11 @@ export async function GET(request: Request) {
   const code = requestUrl.searchParams.get("code");
   const returnTo = requestUrl.searchParams.get("returnTo");
   const validated = validateAdminReturnTo(returnTo);
-  const destination = validated.valid ? validated.destination : "/admin";
+  const destination = validated.valid
+    ? validated.destination
+    : returnTo === "/visitor/link"
+      ? "/visitor/link"
+      : "/admin";
 
   if (code) {
     const supabase = await createSupabaseServerClient();

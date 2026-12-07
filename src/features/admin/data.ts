@@ -20,7 +20,7 @@ export const adminNavigationGroups = [
   },
   {
     title: "COMMUNITY",
-    items: [{ href: "/admin/guestbook", label: "Guestbook" }],
+    items: [{ href: "/admin/guestbook", label: "Visitor Intelligence" }],
   },
   {
     title: "SYSTEM",
@@ -79,7 +79,7 @@ export const adminModuleTitles: Record<string, string> = {
   skills: "Skills",
   identity: "Identity Studio",
   socials: "Socials",
-  guestbook: "Guestbook",
+  guestbook: "Visitor Intelligence",
   settings: "Settings",
   activity: "Activity",
 };

@@ -1,0 +1,240 @@
+.detail {
+  display: grid;
+  gap: 1rem;
+}
+
+.detail > p a {
+  color: var(--archive-gold);
+  font-size: 0.8rem;
+}
+
+.profile h2,
+.deletePanel h2 {
+  margin: 0 0 1rem;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 500;
+}
+
+.profile dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.8rem;
+  margin: 0;
+}
+
+.profile dl div {
+  min-width: 0;
+  padding: 0.75rem 0.25rem;
+  border-bottom: 1px solid var(--archive-line);
+}
+
+.profile dt,
+.muted {
+  color: var(--archive-muted);
+  font-size: 0.75rem;
+}
+
+.profile dd {
+  overflow-wrap: anywhere;
+  margin: 0.35rem 0 0;
+  font-size: 0.82rem;
+}
+
+.identityBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid currentColor;
+  font-size: 0.72rem;
+  line-height: 1.2;
+}
+
+.identityAnonymous {
+  color: var(--archive-muted);
+}
+
+.identityGoogle {
+  color: #b7c8e8;
+}
+
+.identityLinked {
+  color: #a9d0b1;
+}
+
+.sessions {
+  display: grid;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.session {
+  border-left: 2px solid rgb(181 155 98 / 55%);
+  padding-left: 1.1rem;
+}
+
+.session article {
+  padding: 1.15rem;
+  border: 1px solid var(--archive-line);
+  background: rgb(8 10 9 / 35%);
+}
+
+.session header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.session header p {
+  margin: 0 0 0.3rem;
+}
+
+.session header h3 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+
+.sessionState,
+.sessionMeta {
+  color: var(--archive-muted);
+  font-size: 0.76rem;
+}
+
+.sessionState {
+  padding: 0.25rem 0.55rem;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+
+.sessionActive {
+  color: #a9d0b1;
+}
+
+.sessionEnded {
+  color: var(--archive-muted);
+}
+
+.sessionMeta {
+  margin: 0.8rem 0;
+}
+
+.timeline {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.65rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--archive-line);
+}
+
+.timeline li:not(:last-child)::before {
+  position: absolute;
+  top: 2.35rem;
+  bottom: -0.85rem;
+  left: 0.75rem;
+  width: 1px;
+  background: rgb(181 155 98 / 35%);
+  content: "";
+}
+
+.sequence {
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  border: 1px solid rgb(181 155 98 / 50%);
+  color: var(--archive-gold);
+  font-size: 0.7rem;
+}
+
+.timeline li div {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.timeline strong {
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.timeline code,
+.timeline small,
+.timeline time {
+  color: var(--archive-muted);
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+}
+
+.deletePanel {
+  border: 1px solid rgb(175 91 83 / 40%);
+}
+
+.deletePanel h2 {
+  color: #d29a91;
+}
+
+.deletePanel p {
+  color: var(--archive-muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.deletePanel form {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.deletePanel label {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--archive-muted);
+  font-size: 0.72rem;
+}
+
+.deletePanel input {
+  min-height: 2.4rem;
+  padding: 0.5rem;
+  border: 1px solid var(--archive-line);
+  background: var(--archive-void);
+  color: var(--archive-ink);
+}
+
+.deletePanel button {
+  min-height: 2.4rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid rgb(175 91 83 / 60%);
+  background: rgb(175 91 83 / 12%);
+  color: var(--archive-ink);
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .session header {
+    flex-direction: column;
+  }
+
+  .timeline li {
+    grid-template-columns: 1.6rem minmax(0, 1fr);
+  }
+
+  .timeline time {
+    grid-column: 2;
+  }
+}

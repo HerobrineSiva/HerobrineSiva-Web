@@ -40,6 +40,7 @@ export default defineConfig({
             "tests/projects/**/*.test.tsx",
             "tests/profile/**/*.test.tsx",
             "tests/socials/**/*.test.tsx",
+            "tests/visitor-intelligence/**/*.test.tsx",
           ],
           setupFiles: ["./tests/setup.ts", "./tests/setup-ui.ts"],
         },

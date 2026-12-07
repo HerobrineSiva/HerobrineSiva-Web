@@ -25,7 +25,7 @@ const retiredPublicSections = [
 ];
 
 describe("archive navigation", () => {
-  it("retires the requested admin modules while keeping Guestbook in Admin", () => {
+  it("retires the requested admin modules while keeping Visitor Intelligence at /admin/guestbook", () => {
     type AdminItem = (typeof adminNavigationGroups)[number]["items"][number];
     const adminItems: AdminItem[] = [];
     for (const group of adminNavigationGroups) adminItems.push(...group.items);
@@ -38,7 +38,7 @@ describe("archive navigation", () => {
     expect(adminGroupTitles).not.toContain("RESUME");
     expect(adminItems).toContainEqual({
       href: "/admin/guestbook",
-      label: "Guestbook",
+      label: "Visitor Intelligence",
     });
 
     const retiredModuleNames = ["Missions", "Learning", "Timeline", "Resume"];
