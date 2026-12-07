@@ -41,18 +41,6 @@ export function AdminDashboard() {
         </ul>
       </section>
 
-      <section className="admin-panel" aria-labelledby="admin-activity-title">
-        <div className="admin-panel__heading">
-          <p className="page-eyebrow">RECENT ACTIVITY</p>
-          <h2 id="admin-activity-title">Archive activity</h2>
-        </div>
-
-        <div className="admin-empty-state archive-surface" role="status">
-          <p>No activity recorded yet.</p>
-          <span>The archive is ready for the first published update.</span>
-        </div>
-      </section>
-
       <section className="admin-panel" aria-labelledby="admin-quick-actions-title">
         <div className="admin-panel__heading">
           <p className="page-eyebrow">QUICK ACTIONS</p>

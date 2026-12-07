@@ -59,6 +59,7 @@ export type VisitorSession = {
   startedAt: string;
   lastActivityAt: string;
   endedAt: string | null;
+  isActive: boolean;
   browserName: string;
   browserVersion: string | null;
   operatingSystem: string;
@@ -322,6 +323,7 @@ export async function getVisitorDetails(
   const visitor = visitorResult.data as Record<string, unknown>;
   const sessionRows = (sessionsResult.data ?? []) as Record<string, unknown>[];
   const pageViewRows = (pageViewsResult.data ?? []) as Record<string, unknown>[];
+  const activityReferenceTime = Date.now();
   const pageViewsBySession = new Map<string, VisitorPageView[]>();
   for (const row of pageViewRows) {
     if (
@@ -360,12 +362,18 @@ export async function getVisitorDetails(
     ) {
       return [];
     }
+    const endedAt = typeof row.ended_at === "string" ? row.ended_at : null;
+    const lastActivityAt = row.last_activity_at;
     return [
       {
         id: row.id,
         startedAt: row.started_at,
-        lastActivityAt: row.last_activity_at,
-        endedAt: typeof row.ended_at === "string" ? row.ended_at : null,
+        lastActivityAt,
+        endedAt,
+        isActive:
+          !endedAt &&
+          activityReferenceTime - Date.parse(lastActivityAt) <
+            30 * 60 * 1000,
         browserName: row.browser_name,
         browserVersion:
           typeof row.browser_version === "string" ? row.browser_version : null,

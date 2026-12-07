@@ -40,7 +40,7 @@ describe("Visitor detail timeline", () => {
         identityStatus: "account_linked",
         firstSeenAt: "2026-12-01T10:00:00Z",
         lastSeenAt: "2026-12-06T10:00:00Z",
-        totalSessions: 1,
+        totalSessions: 2,
         totalPageViews: 2,
         deviceCategory: "desktop",
         browserName: "Chrome",
@@ -56,6 +56,7 @@ describe("Visitor detail timeline", () => {
             startedAt: "2026-12-06T09:00:00Z",
             lastActivityAt: "2026-12-06T09:05:00Z",
             endedAt: "2026-12-06T09:05:00Z",
+            isActive: false,
             browserName: "Chrome",
             browserVersion: "124",
             operatingSystem: "Windows",
@@ -81,6 +82,20 @@ describe("Visitor detail timeline", () => {
               },
             ],
           },
+          {
+            id: "e5555555-5555-4555-8555-555555555555",
+            startedAt: "2026-12-07T09:00:00Z",
+            lastActivityAt: "2026-12-07T09:05:00Z",
+            endedAt: null,
+            isActive: true,
+            browserName: "Firefox",
+            browserVersion: "133",
+            operatingSystem: "Linux",
+            deviceCategory: "desktop",
+            referrerSource: null,
+            pageViewCount: 0,
+            pageViews: [],
+          },
         ],
       },
     });
@@ -100,6 +115,8 @@ describe("Visitor detail timeline", () => {
     expect(screen.getByText(/2 page views/)).toBeInTheDocument();
     expect(screen.getByText("/projects/[project]")).toBeInTheDocument();
     expect(screen.getByText("From /")).toBeInTheDocument();
+    expect(screen.getByText("Active")).toBeInTheDocument();
+    expect(screen.getByText(/^Ended /)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Delete visitor history" }))
       .toBeInTheDocument();
     expect(screen.getByLabelText("Type DELETE to confirm")).toHaveAttribute(

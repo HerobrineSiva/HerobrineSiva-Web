@@ -40,6 +40,7 @@ export async function initializeOwnerProfileAction(
   code: unknown,
 ): Promise<SocialLinkActionResult> {
   const mfa = await requireFreshAdminMfa([code], "/admin/socials");
+
   if (mfa.status !== "verified") {
     return { status: mfa.status, message: mfa.message };
   }
@@ -140,15 +141,19 @@ export async function createSocialLinkAction(
       ? orderResult.data.sort_order + 1
       : 0;
 
-  const { error } = await database.client.from("identity_links").insert({
-    profile_id: profile.id,
-    label: validation.values.label,
-    platform: socialLinkPlatformFromUrl(validation.values.url),
-    url: validation.values.url,
-    visibility: validation.values.visibility,
-    sort_order: sortOrder,
-  });
-  if (error) {
+  const { data, error } = await database.client
+    .from("identity_links")
+    .insert({
+      profile_id: profile.id,
+      label: validation.values.label,
+      platform: socialLinkPlatformFromUrl(validation.values.url),
+      url: validation.values.url,
+      visibility: validation.values.visibility,
+      sort_order: sortOrder,
+    })
+    .select("id")
+    .single();
+  if (error || !data) {
     return {
       status: "error",
       message: "The social link could not be added. No records were changed.",
@@ -250,6 +255,7 @@ export async function deleteSocialLinkAction(
   code: unknown,
 ): Promise<SocialLinkActionResult> {
   const mfa = await requireFreshAdminMfa([code], "/admin/socials");
+
   if (mfa.status !== "verified") {
     return { status: mfa.status, message: mfa.message };
   }

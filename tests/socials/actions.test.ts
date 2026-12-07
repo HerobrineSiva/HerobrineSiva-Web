@@ -147,6 +147,12 @@ function defaultResponse(call: DbCall): DbResult {
   }
   if (
     call.table === "identity_links" &&
+    call.operation === "insert-single"
+  ) {
+    return { data: { id: linkId } };
+  }
+  if (
+    call.table === "identity_links" &&
     (call.operation === "update-maybeSingle" ||
       call.operation === "delete-maybeSingle")
   ) {
@@ -268,7 +274,7 @@ describe("Social Links server actions", () => {
     expect(mock.calls).toContainEqual(
       expect.objectContaining({
         table: "identity_links",
-        operation: "insert",
+        operation: "insert-single",
         payload: {
           profile_id: profileId,
           label: "Developer profile",
@@ -293,7 +299,9 @@ describe("Social Links server actions", () => {
       status: "invalid",
       fieldErrors: { url: expect.any(String) },
     });
-    expect(mock.calls.some((call) => call.operation === "insert")).toBe(false);
+    expect(
+      mock.calls.some((call) => call.operation.startsWith("insert")),
+    ).toBe(false);
   });
 
   it("does not add links when the authenticated owner has no profile association", async () => {
@@ -312,7 +320,8 @@ describe("Social Links server actions", () => {
     expect(
       mock.calls.some(
         (call) =>
-          call.table === "identity_links" && call.operation === "insert",
+          call.table === "identity_links" &&
+          call.operation.startsWith("insert"),
       ),
     ).toBe(false);
   });

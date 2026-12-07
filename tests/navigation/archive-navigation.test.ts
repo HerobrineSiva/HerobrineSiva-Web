@@ -9,6 +9,8 @@ import {
 import { archiveNavigation, archiveSections } from "@/lib/archive-navigation";
 
 const retiredAdminRoutes = [
+  "/admin/activity",
+  "/admin/settings",
   "/admin/missions",
   "/admin/learning",
   "/admin/timeline",
@@ -42,7 +44,14 @@ describe("archive navigation", () => {
     });
 
     const retiredModuleNames = ["Missions", "Learning", "Timeline", "Resume"];
-    for (const moduleName of ["missions", "learning", "timeline", "resume"]) {
+    for (const moduleName of [
+      "activity",
+      "settings",
+      "missions",
+      "learning",
+      "timeline",
+      "resume",
+    ]) {
       expect(moduleKeys).not.toContain(moduleName);
     }
     for (const moduleName of retiredModuleNames) {

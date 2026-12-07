@@ -22,13 +22,6 @@ export const adminNavigationGroups = [
     title: "COMMUNITY",
     items: [{ href: "/admin/guestbook", label: "Visitor Intelligence" }],
   },
-  {
-    title: "SYSTEM",
-    items: [
-      { href: "/admin/settings", label: "Settings" },
-      { href: "/admin/activity", label: "Activity" },
-    ],
-  },
 ] as const;
 
 export const adminOverviewStats = [
@@ -80,6 +73,4 @@ export const adminModuleTitles: Record<string, string> = {
   identity: "Identity Studio",
   socials: "Socials",
   guestbook: "Visitor Intelligence",
-  settings: "Settings",
-  activity: "Activity",
 };
