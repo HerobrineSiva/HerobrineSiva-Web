@@ -3270,12 +3270,6 @@ body {
 	line-height: 1.7;
 }
 
-.admin-action-list {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-	gap: 0.9rem;
-}
-
 .admin-action-button {
 	display: flex;
 	flex-direction: column;
@@ -3294,13 +3288,6 @@ body {
 .admin-action-button:disabled {
 	cursor: not-allowed;
 	opacity: 0.72;
-}
-
-.admin-action-button small {
-	color: var(--archive-muted);
-	font-size: 0.6rem;
-	letter-spacing: 0.1em;
-	text-transform: uppercase;
 }
 
 .admin-action-button--ghost {

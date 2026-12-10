@@ -24,13 +24,6 @@ export const adminNavigationGroups = [
   },
 ] as const;
 
-export const adminOverviewStats = [
-  { label: "Achievements", value: 0, detail: "No achievements yet. Begin your legacy." },
-  { label: "Certificates", value: 0, detail: "No credentials recorded yet." },
-  { label: "Projects", value: 0, detail: "No build log entries yet." },
-  { label: "Skills", value: 0, detail: "No capabilities listed yet." },
-] as const;
-
 export const adminHealthChecks = [
   {
     title: "Achievements missing evidence",
@@ -52,14 +45,6 @@ export const adminHealthChecks = [
     state: "monitoring",
     detail: "Draft warnings will appear once content is created.",
   },
-] as const;
-
-export const adminQuickActions = [
-  { label: "Add Achievement", status: "coming soon" },
-  { label: "Add Project", status: "coming soon" },
-  { label: "Add Certificate", status: "coming soon" },
-  { label: "Add Skill", status: "coming soon" },
-  { label: "Review Drafts", status: "coming soon" },
 ] as const;
 
 export const adminModuleTitles: Record<string, string> = {

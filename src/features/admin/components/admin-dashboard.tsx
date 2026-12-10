@@ -51,28 +51,6 @@ export async function AdminDashboard() {
           ))}
         </ul>
       </section>
-
-      <section className="admin-panel" aria-labelledby="admin-quick-actions-title">
-        <div className="admin-panel__heading">
-          <p className="page-eyebrow">QUICK ACTIONS</p>
-          <h2 id="admin-quick-actions-title">Add to the legacy</h2>
-        </div>
-
-        <div className="admin-action-list" aria-live="polite">
-          {adminQuickActions.map(({ label, status }) => (
-            <button
-              key={label}
-              type="button"
-              className="admin-action-button"
-              disabled
-              aria-label={`${label} — ${status}`}
-            >
-              <span>{label}</span>
-              <small>{status}</small>
-            </button>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

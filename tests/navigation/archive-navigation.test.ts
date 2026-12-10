@@ -3,8 +3,6 @@ import {
   adminHealthChecks,
   adminModuleTitles,
   adminNavigationGroups,
-  adminOverviewStats,
-  adminQuickActions,
 } from "@/features/admin/data";
 import { archiveNavigation, archiveSections } from "@/lib/archive-navigation";
 
@@ -43,7 +41,6 @@ describe("archive navigation", () => {
       label: "Visitor Intelligence",
     });
 
-    const retiredModuleNames = ["Missions", "Learning", "Timeline", "Resume"];
     for (const moduleName of [
       "activity",
       "settings",
@@ -54,14 +51,8 @@ describe("archive navigation", () => {
     ]) {
       expect(moduleKeys).not.toContain(moduleName);
     }
-    for (const moduleName of retiredModuleNames) {
-      expect(adminOverviewStats.map(({ label }) => label)).not.toContain(moduleName);
-    }
     expect(adminHealthChecks.map(({ title }) => title)).not.toContain(
       "Resume needs update",
-    );
-    expect(adminQuickActions.map(({ label }) => label)).not.toContain(
-      "Add Mission",
     );
   });
 
