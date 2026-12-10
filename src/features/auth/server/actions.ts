@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { validateAdminReturnTo } from "@/features/auth/lib/return-to";
 import { validateCredentials, validateMfaCode } from "@/features/auth/lib/validation";
@@ -86,6 +87,7 @@ export async function verifyMfaAction(
   try {
     const verified = await provider.verifyMfa(session, validation.code);
     if (verified) {
+      revalidatePath("/", "layout");
       redirect(returnTo.destination);
     }
 
@@ -153,6 +155,8 @@ export async function signInAction(
     };
   }
 
+  revalidatePath("/", "layout");
+
   if (session.role !== "owner" && session.role !== "admin") {
     return {
       status: "forbidden",
@@ -183,5 +187,6 @@ export async function signOutAction() {
     redirect("/auth/sign-in?notice=error");
   }
 
+  revalidatePath("/", "layout");
   redirect("/auth/sign-in?notice=signed-out");
 }
