@@ -4,11 +4,15 @@ import {
   createSupabaseServerClient,
   getSupabaseAuthConfig,
 } from "@/features/auth/server/supabase-server";
+import { createOAuthCallbackUrl } from "@/features/auth/lib/public-origin";
 
 export interface AuthProvider {
   getSession(): Promise<AuthSession | null>;
   signIn(credentials: AuthCredentials): Promise<AuthSession | null>;
-  signInWithGoogle?(returnTo?: string): Promise<string | null>;
+  signInWithGoogle?(
+    returnTo?: string,
+    requestedOrigin?: string,
+  ): Promise<string | null>;
   signOut(): Promise<void>;
   getDatabaseAccessToken?(session: AuthSession): Promise<string | null>;
   beginMfaEnrollment?(session: AuthSession): Promise<{ qrCode?: string; secret?: string; uri?: string } | null>;
@@ -142,15 +146,20 @@ const realAuthProvider: AuthProvider = {
     return await this.getSession();
   },
 
-  async signInWithGoogle(returnTo?: string): Promise<string | null> {
+  async signInWithGoogle(
+    returnTo?: string,
+    requestedOrigin?: string,
+  ): Promise<string | null> {
     const supabase = await createSupabaseServerClient();
     if (!supabase) {
       throw new Error("Google OAuth is not configured for this environment.");
     }
 
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3003";
     const validatedReturnTo = returnTo?.startsWith("/") ? returnTo : "/admin";
-    const redirectTo = `${siteUrl}/auth/callback?returnTo=${encodeURIComponent(validatedReturnTo)}`;
+    const redirectTo = createOAuthCallbackUrl(
+      validatedReturnTo,
+      requestedOrigin,
+    );
 
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",

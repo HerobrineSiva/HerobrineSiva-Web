@@ -30,7 +30,11 @@ export async function continueWithGoogleAction(formData: FormData) {
   }
 
   try {
-    const destination = await provider.signInWithGoogle(returnTo.destination);
+    const requestedOrigin = formData.get("appOrigin");
+    const destination = await provider.signInWithGoogle(
+      returnTo.destination,
+      typeof requestedOrigin === "string" ? requestedOrigin : undefined,
+    );
     if (destination) {
       redirect(destination);
     }
