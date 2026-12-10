@@ -8,8 +8,10 @@ export const archiveSections = [
   { slug: "profile", label: "PROFILE" },
 ] as const;
 
+export const adminHomeHref = "/admin";
+
 export const archiveNavigation = [
   { href: "/", label: "HOME" },
   ...archiveSections.map(({ slug, label }) => ({ href: `/${slug}`, label })),
-  { href: "/admin", label: "OWNER ACCESS" },
+  { href: adminHomeHref, label: "OWNER ACCESS" },
 ];

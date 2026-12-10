@@ -1,7 +1,15 @@
+import { adminHomeHref } from "@/lib/archive-navigation";
+
+export const adminDashboardLink = {
+  href: adminHomeHref,
+  label: "Dashboard",
+} as const;
+
 export const adminNavigationGroups = [
   {
     title: "ARCHIVE",
     items: [
+      adminDashboardLink,
       { href: "/admin/achievements", label: "Achievements" },
       { href: "/admin/certificates", label: "Certificates" },
       { href: "/admin/hall-of-fame", label: "Hall of Fame" },

@@ -2,13 +2,131 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { archiveNavigation } from "@/lib/archive-navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  adminDashboardLink,
+  adminNavigationGroups,
+} from "@/features/admin/data";
+import { archiveNavigation, archiveSections } from "@/lib/archive-navigation";
 import { PageContainer } from "./page-container";
+import styles from "./site-header.module.css";
 
-export function SiteHeader() {
+export type OwnerNavigationState =
+  | "verified"
+  | "mfa-required"
+  | "unauthenticated";
+
+type NavigationCategory = {
+  id: string;
+  label: string;
+  links: readonly { href: string; label: string }[];
+};
+
+const archiveRoutes = new Set([
+  "/",
+  ...archiveSections
+    .filter(({ slug }) => slug !== "profile")
+    .map(({ slug }) => `/${slug}`),
+]);
+
+function getNavigationCategories(
+  ownerNavigationState: OwnerNavigationState,
+): NavigationCategory[] {
+  const ownerLinks =
+    ownerNavigationState === "verified"
+      ? adminNavigationGroups.flatMap(({ items }) => items)
+      : [{ ...adminDashboardLink, label: "Verify Owner Access" }];
+
+  return [
+    {
+      id: "archive",
+      label: "ARCHIVE",
+      links: archiveNavigation.filter(({ href }) => archiveRoutes.has(href)),
+    },
+    {
+      id: "profile",
+      label: "PROFILE",
+      links: archiveNavigation.filter(({ href }) => href === "/profile"),
+    },
+    { id: "owner", label: "OWNER ACCESS", links: ownerLinks },
+  ];
+}
+
+export function SiteHeader({
+  ownerNavigationState = "unauthenticated",
+}: {
+  ownerNavigationState?: OwnerNavigationState;
+}) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
+  const navigationCategories = useMemo(
+    () => getNavigationCategories(ownerNavigationState),
+    [ownerNavigationState],
+  );
+  const activeCategory =
+    navigationCategories.find(({ id }) => id === activeCategoryId) ?? null;
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const firstCategoryRef = useRef<HTMLButtonElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const categoryButtonRefs = useRef(new Map<string, HTMLButtonElement>());
+  const previousCategoryId = useRef<string | null>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!menuOpen || !dialog) {
+      return;
+    }
+
+    const documentElementOverflow = document.documentElement.style.overflow;
+    const bodyOverflow = document.body.style.overflow;
+
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      if (dialog.open) {
+        dialog.close();
+      }
+      document.documentElement.style.overflow = documentElementOverflow;
+      document.body.style.overflow = bodyOverflow;
+      toggleRef.current?.focus();
+    };
+  }, [menuOpen]);
+
+  useEffect(() => {
+    if (!menuOpen) {
+      return;
+    }
+
+    if (activeCategory) {
+      backRef.current?.focus();
+    } else if (previousCategoryId.current) {
+      categoryButtonRefs.current.get(previousCategoryId.current)?.focus();
+    } else {
+      firstCategoryRef.current?.focus();
+    }
+  }, [activeCategory, menuOpen]);
+
+  function closeMenu() {
+    setMenuOpen(false);
+    setActiveCategoryId(null);
+    previousCategoryId.current = null;
+  }
+
+  function openCategory(category: NavigationCategory) {
+    previousCategoryId.current = category.id;
+    setActiveCategoryId(category.id);
+  }
+
+  function returnToCategories() {
+    setActiveCategoryId(null);
+  }
 
   return (
     <header className="global-header">
@@ -17,7 +135,7 @@ export function SiteHeader() {
           className="archive-brand"
           href="/"
           aria-label="HEROBRINE — THE LEGACY ARCHIVE home"
-          onClick={() => setMenuOpen(false)}
+          onClick={closeMenu}
         >
           <span className="archive-brand__seal" aria-hidden="true">
             H
@@ -33,32 +151,92 @@ export function SiteHeader() {
           PERSONAL ARCHIVE <strong>HerobrineSiva</strong>
         </p>
         <button
-          className="nav-toggle"
+          ref={toggleRef}
+          className={styles.toggle}
           type="button"
           aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
-          aria-controls="global-navigation"
+          aria-controls="primary-navigation-dialog"
           aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((open) => !open)}
+          onClick={() => {
+            if (menuOpen) {
+              closeMenu();
+            } else {
+              setActiveCategoryId(null);
+              previousCategoryId.current = null;
+              setMenuOpen(true);
+            }
+          }}
         >
-          <span className="nav-toggle__icon" aria-hidden="true">
+          <span className={styles.toggleIcon} aria-hidden="true">
             <span />
             <span />
             <span />
           </span>
-          <span className="nav-toggle__label">{menuOpen ? "CLOSE" : "MENU"}</span>
+          <span>{menuOpen ? "CLOSE" : "MENU"}</span>
         </button>
       </PageContainer>
-      <div
-        className={`global-header__navigation${menuOpen ? " is-open" : ""}`}
-        id="global-navigation"
+
+      <dialog
+        ref={dialogRef}
+        id="primary-navigation-dialog"
+        className={styles.dialog}
+        aria-label="Primary navigation"
+        onCancel={(event) => {
+          event.preventDefault();
+          closeMenu();
+        }}
+        onClick={(event) => {
+          if (
+            !(event.target instanceof Node) ||
+            !panelRef.current?.contains(event.target)
+          ) {
+            closeMenu();
+          }
+        }}
       >
-        <PageContainer>
-          <nav aria-label="Primary navigation">
-            <ul className="global-navigation__list">
-              {archiveNavigation.map(({ href, label }) => (
-                <li key={href}>
+        <div className={styles.dialogContent}>
+          <section
+            ref={panelRef}
+            key={activeCategory?.id ?? "categories"}
+            className={styles.panel}
+            aria-labelledby="navigation-panel-title"
+          >
+            <div className={styles.panelHeader}>
+              {activeCategory ? (
+                <button
+                  ref={backRef}
+                  className={styles.back}
+                  type="button"
+                  onClick={returnToCategories}
+                >
+                  <span aria-hidden="true">←</span> Back
+                </button>
+              ) : (
+                <p className={styles.eyebrow}>THE LEGACY ARCHIVE</p>
+              )}
+              <button
+                className={styles.close}
+                type="button"
+                onClick={closeMenu}
+              >
+                Close
+              </button>
+            </div>
+
+            <h2 id="navigation-panel-title" className={styles.title}>
+              {activeCategory?.label ?? "Explore"}
+            </h2>
+
+            {activeCategory ? (
+              <nav
+                id="navigation-submenu"
+                aria-label={`${activeCategory.label} navigation`}
+                className={styles.links}
+              >
+                {activeCategory.links.map(({ href, label }) => (
                   <Link
-                    className="global-navigation__link"
+                    key={href}
+                    className={styles.link}
                     href={href}
                     aria-current={
                       pathname === href ||
@@ -66,16 +244,40 @@ export function SiteHeader() {
                         ? "page"
                         : undefined
                     }
-                    onClick={() => setMenuOpen(false)}
+                    onClick={closeMenu}
                   >
                     {label}
+                    <span aria-hidden="true">↗</span>
                   </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </PageContainer>
-      </div>
+                ))}
+              </nav>
+            ) : (
+              <div className={styles.categories}>
+                {navigationCategories.map((category, index) => (
+                  <button
+                    key={category.id}
+                    ref={(element) => {
+                      if (element) {
+                        categoryButtonRefs.current.set(category.id, element);
+                        if (index === 0) firstCategoryRef.current = element;
+                      } else {
+                        categoryButtonRefs.current.delete(category.id);
+                        if (index === 0) firstCategoryRef.current = null;
+                      }
+                    }}
+                    className={styles.category}
+                    type="button"
+                    onClick={() => openCategory(category)}
+                  >
+                    <span>{category.label}</span>
+                    <span aria-hidden="true">→</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      </dialog>
     </header>
   );
 }
