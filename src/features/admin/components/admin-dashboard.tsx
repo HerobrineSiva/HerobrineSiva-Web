@@ -1,6 +1,9 @@
-import { adminHealthChecks, adminOverviewStats, adminQuickActions } from "@/features/admin/data";
+import { adminHealthChecks } from "@/features/admin/data";
+import { getAdminOverviewData } from "@/features/admin/server/overview";
 
-export function AdminDashboard() {
+export async function AdminDashboard() {
+  const overview = await getAdminOverviewData();
+
   return (
     <div className="admin-dashboard">
       <section className="admin-panel" aria-labelledby="admin-overview-title">
@@ -9,15 +12,23 @@ export function AdminDashboard() {
           <h2 id="admin-overview-title">Records at a glance</h2>
         </div>
 
-        <div className="admin-overview-grid" aria-live="polite">
-          {adminOverviewStats.map(({ label, value, detail }) => (
-            <article key={label} className="admin-stat-card archive-surface">
-              <p className="admin-stat-card__label">{label}</p>
-              <p className="admin-stat-card__value">{value}</p>
-              <p className="admin-stat-card__detail">{detail}</p>
-            </article>
-          ))}
-        </div>
+        {overview.status === "ready" ? (
+          <div className="admin-overview-grid" aria-live="polite">
+            {overview.stats.map(({ label, value, detail }) => (
+              <article key={label} className="admin-stat-card archive-surface">
+                <p className="admin-stat-card__label">{label}</p>
+                <p className="admin-stat-card__value">{value}</p>
+                <p className="admin-stat-card__detail">{detail}</p>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p role="alert">
+            {overview.status === "unavailable"
+              ? "The authenticated database is unavailable. Record counts could not be loaded."
+              : "Record counts could not be loaded. Try again later."}
+          </p>
+        )}
       </section>
 
       <section className="admin-panel" aria-labelledby="admin-health-title">

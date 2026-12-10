@@ -33,6 +33,7 @@ async function requireProjectAdmin() {
 }
 
 function revalidateProjectRoutes(slug?: string) {
+  revalidatePath("/admin");
   revalidatePath("/");
   revalidatePath("/projects");
   if (slug) {

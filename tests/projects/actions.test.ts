@@ -131,6 +131,7 @@ describe("Projects server actions", () => {
     );
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/projects");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/admin/projects");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/admin");
 
     await expect(
       saveProjectAction(

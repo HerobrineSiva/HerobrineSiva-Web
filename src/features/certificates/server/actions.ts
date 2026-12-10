@@ -98,6 +98,7 @@ async function synchronizeRelation(
 }
 
 function invalidateCertificatePages(previousSlug: string | null, slug: string) {
+  revalidatePath("/admin");
   revalidatePath("/admin/certificates");
   revalidatePath("/certificates");
   if (previousSlug) revalidatePath(`/certificates/${previousSlug}`);

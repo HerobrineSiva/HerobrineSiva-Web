@@ -146,6 +146,7 @@ describe("certificate server actions", () => {
     expect(mock.calls).toContainEqual(expect.objectContaining({ table: "certificate_private_metadata", operation: "upsert", payload: expect.objectContaining({ payload: expect.objectContaining({ certificate_id: certificateId, credential_reference: "REF" }) }) }));
     expect(mock.calls.filter((call) => call.table.startsWith("certificate_") && call.operation === "insert").map((call) => call.table)).toEqual(expect.arrayContaining(["certificate_achievements", "certificate_skills", "certificate_projects", "certificate_media"]));
     expect(collaborators.revalidatePath).toHaveBeenCalledWith("/admin/certificates");
+    expect(collaborators.revalidatePath).toHaveBeenCalledWith("/admin");
     expect(collaborators.revalidatePath).toHaveBeenCalledWith("/certificates/new-slug");
   });
 

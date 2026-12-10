@@ -236,6 +236,7 @@ describe("Skills admin server action", () => {
       }),
     );
     expect(collaborators.revalidatePath).toHaveBeenCalledWith("/admin/skills");
+    expect(collaborators.revalidatePath).toHaveBeenCalledWith("/admin");
     expect(collaborators.revalidatePath).toHaveBeenCalledWith("/skills/new-skill");
   });
 

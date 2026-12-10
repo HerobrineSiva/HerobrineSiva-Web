@@ -105,6 +105,7 @@ async function synchronizeRelationships(
 
 function invalidateAchievementPages(slug?: string) {
   revalidatePath("/");
+  revalidatePath("/admin");
   revalidatePath("/achievements");
   revalidatePath("/admin/achievements");
   if (slug) revalidatePath(`/achievements/${slug}`);

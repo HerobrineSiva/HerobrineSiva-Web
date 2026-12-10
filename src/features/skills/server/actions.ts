@@ -155,6 +155,7 @@ async function synchronizeSkillRelationships(
 
 function invalidateSkillPages(previousSlug: string | null, slug: string) {
   revalidatePath("/");
+  revalidatePath("/admin");
   revalidatePath("/skills");
   revalidatePath("/admin/skills");
   if (previousSlug) revalidatePath(`/skills/${previousSlug}`);
