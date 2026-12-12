@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  adminDashboardLink,
   adminNavigationGroups,
   type AdminNavigationLink,
 } from "@/features/admin/data";
-import { archiveNavigation, archiveSections } from "@/lib/archive-navigation";
+import {
+  adminHomeHref,
+  archiveNavigation,
+  archiveSections,
+} from "@/lib/archive-navigation";
 import { PageContainer } from "./page-container";
 import styles from "./site-header.module.css";
 
@@ -25,45 +28,71 @@ type NavigationCategory = {
 
 const archiveRoutes = new Set([
   "/",
-  ...archiveSections
-    .filter(({ slug }) => slug !== "profile")
-    .map(({ slug }) => `/${slug}`),
+  ...archiveSections.map(({ slug }) => `/${slug}`),
 ]);
+
+const publicArchiveLinks: readonly AdminNavigationLink[] = archiveNavigation
+  .filter(({ href }) => archiveRoutes.has(href))
+  .map((link) =>
+    link.href === "/" ? { ...link, label: "EXPLORE" } : link,
+  );
 
 function getNavigationCategories(
   ownerNavigationState: OwnerNavigationState,
 ): NavigationCategory[] {
-  const ownerLinks: AdminNavigationLink[] =
-    ownerNavigationState === "verified"
-      ? adminNavigationGroups.flatMap(({ items }) => items)
-      : [{ ...adminDashboardLink, label: "Verify Owner Access" }];
+  if (ownerNavigationState !== "verified") {
+    return [];
+  }
 
   return [
     {
-      id: "archive",
-      label: "ARCHIVE",
-      links: archiveNavigation.filter(({ href }) => archiveRoutes.has(href)),
+      id: "public",
+      label: "PUBLIC ARCHIVE",
+      links: publicArchiveLinks,
     },
     {
-      id: "profile",
-      label: "PROFILE",
-      links: archiveNavigation.filter(({ href }) => href === "/profile"),
+      id: "owner",
+      label: "OWNER ACCESS",
+      links: adminNavigationGroups
+        .flatMap(({ items }) => items)
+        .map((link) =>
+          link.href === "/admin/knowledge"
+            ? { ...link, label: "Knowledge Archive" }
+            : link,
+        ),
     },
-    { id: "owner", label: "OWNER ACCESS", links: ownerLinks },
   ];
 }
 
 export function SiteHeader({
   ownerNavigationState = "unauthenticated",
+  ownerNavigationExpiresAt,
 }: {
   ownerNavigationState?: OwnerNavigationState;
+  ownerNavigationExpiresAt?: string;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
+  const [expiredOwnerNavigationExpiresAt, setExpiredOwnerNavigationExpiresAt] =
+    useState<string | null>(null);
+  const ownerSessionExpiresAt = Date.parse(ownerNavigationExpiresAt ?? "");
+  const ownerAccessExpired =
+    !Number.isFinite(ownerSessionExpiresAt) ||
+    expiredOwnerNavigationExpiresAt === ownerNavigationExpiresAt;
+  const ownerAccessVerified =
+    ownerNavigationState === "verified" && !ownerAccessExpired;
   const navigationCategories = useMemo(
-    () => getNavigationCategories(ownerNavigationState),
-    [ownerNavigationState],
+    () =>
+      getNavigationCategories(
+        ownerAccessVerified
+          ? "verified"
+          : ownerNavigationState === "verified"
+            ? "unauthenticated"
+            : ownerNavigationState,
+      ),
+    [ownerAccessVerified, ownerNavigationState],
   );
   const activeCategory =
     navigationCategories.find(({ id }) => id === activeCategoryId) ?? null;
@@ -71,9 +100,48 @@ export function SiteHeader({
   const panelRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const firstCategoryRef = useRef<HTMLButtonElement>(null);
+  const firstPublicLinkRef = useRef<HTMLAnchorElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
   const categoryButtonRefs = useRef(new Map<string, HTMLButtonElement>());
   const previousCategoryId = useRef<string | null>(null);
+  const previousPathname = useRef(pathname);
+
+  useEffect(() => {
+    if (
+      ownerNavigationState !== "verified" ||
+      !Number.isFinite(ownerSessionExpiresAt)
+    ) {
+      return;
+    }
+
+    const delay = Math.max(ownerSessionExpiresAt - Date.now(), 0);
+    const timeout = window.setTimeout(
+      () => setExpiredOwnerNavigationExpiresAt(ownerNavigationExpiresAt ?? null),
+      delay,
+    );
+    return () => window.clearTimeout(timeout);
+  }, [ownerNavigationExpiresAt, ownerNavigationState, ownerSessionExpiresAt]);
+
+  useEffect(() => {
+    if (previousPathname.current === pathname) {
+      return;
+    }
+
+    previousPathname.current = pathname;
+    router.refresh();
+  }, [pathname, router]);
+
+  useEffect(() => {
+    function refreshOnReturn() {
+      if (document.visibilityState === "visible") {
+        router.refresh();
+      }
+    }
+
+    document.addEventListener("visibilitychange", refreshOnReturn);
+    return () =>
+      document.removeEventListener("visibilitychange", refreshOnReturn);
+  }, [router]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -83,6 +151,7 @@ export function SiteHeader({
 
     const documentElementOverflow = document.documentElement.style.overflow;
     const bodyOverflow = document.body.style.overflow;
+    const toggle = toggleRef.current;
 
     if (!dialog.open) {
       dialog.showModal();
@@ -96,7 +165,7 @@ export function SiteHeader({
       }
       document.documentElement.style.overflow = documentElementOverflow;
       document.body.style.overflow = bodyOverflow;
-      toggleRef.current?.focus();
+      toggle?.focus();
     };
   }, [menuOpen]);
 
@@ -108,11 +177,20 @@ export function SiteHeader({
     if (activeCategory) {
       backRef.current?.focus();
     } else if (previousCategoryId.current) {
-      categoryButtonRefs.current.get(previousCategoryId.current)?.focus();
-    } else {
+      const previousCategory = categoryButtonRefs.current.get(
+        previousCategoryId.current,
+      );
+      if (previousCategory) {
+        previousCategory.focus();
+      } else if (!ownerAccessVerified) {
+        firstPublicLinkRef.current?.focus();
+      }
+    } else if (ownerAccessVerified) {
       firstCategoryRef.current?.focus();
+    } else {
+      firstPublicLinkRef.current?.focus();
     }
-  }, [activeCategory, menuOpen]);
+  }, [activeCategory, menuOpen, ownerAccessVerified]);
 
   function closeMenu() {
     setMenuOpen(false);
@@ -225,7 +303,8 @@ export function SiteHeader({
             </div>
 
             <h2 id="navigation-panel-title" className={styles.title}>
-              {activeCategory?.label ?? "Explore"}
+              {activeCategory?.label ??
+                (ownerAccessVerified ? "Navigation" : "Public Archive")}
             </h2>
 
             {activeCategory ? (
@@ -252,28 +331,77 @@ export function SiteHeader({
                   </Link>
                 ))}
               </nav>
-            ) : (
+            ) : ownerAccessVerified ? (
               <div className={styles.categories}>
-                {navigationCategories.map((category, index) => (
-                  <button
-                    key={category.id}
-                    ref={(element) => {
-                      if (element) {
-                        categoryButtonRefs.current.set(category.id, element);
-                        if (index === 0) firstCategoryRef.current = element;
-                      } else {
-                        categoryButtonRefs.current.delete(category.id);
-                        if (index === 0) firstCategoryRef.current = null;
+                {navigationCategories.map((category, index) => {
+                  const isCurrentCategory = category.links.some(
+                    ({ href }) =>
+                      pathname === href ||
+                      (href !== "/" && pathname.startsWith(`${href}/`)),
+                  );
+
+                  return (
+                    <button
+                      key={category.id}
+                      ref={(element) => {
+                        if (element) {
+                          categoryButtonRefs.current.set(category.id, element);
+                          if (index === 0) firstCategoryRef.current = element;
+                        } else {
+                          categoryButtonRefs.current.delete(category.id);
+                          if (index === 0) firstCategoryRef.current = null;
+                        }
+                      }}
+                      className={styles.category}
+                      type="button"
+                      aria-current={isCurrentCategory ? "page" : undefined}
+                      aria-expanded={activeCategoryId === category.id}
+                      onClick={() => openCategory(category)}
+                    >
+                      <span>{category.label}</span>
+                      <span aria-hidden="true">→</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <nav
+                id="navigation-submenu"
+                aria-label="Public Archive navigation"
+                className={styles.links}
+              >
+                {publicArchiveLinks.map((link, index) => (
+                    <Link
+                      key={link.href}
+                      ref={index === 0 ? firstPublicLinkRef : undefined}
+                      className={styles.link}
+                      href={link.href}
+                      aria-current={
+                        pathname === link.href ||
+                        (link.href !== "/" &&
+                          pathname.startsWith(`${link.href}/`))
+                          ? "page"
+                          : undefined
                       }
-                    }}
-                    className={styles.category}
-                    type="button"
-                    onClick={() => openCategory(category)}
-                  >
-                    <span>{category.label}</span>
-                    <span aria-hidden="true">→</span>
-                  </button>
-                ))}
+                      onClick={closeMenu}
+                    >
+                      {link.label}
+                      <span aria-hidden="true">↗</span>
+                    </Link>
+                  ))}
+              </nav>
+            )}
+            {!ownerAccessVerified && (
+              <div className={styles.ownerAccessFooter}>
+                <Link
+                  className={styles.ownerAccessButton}
+                  href={adminHomeHref}
+                  aria-label="Owner Access"
+                  title="Owner Access"
+                  onClick={closeMenu}
+                >
+                  <span aria-hidden="true" />
+                </Link>
               </div>
             )}
           </section>

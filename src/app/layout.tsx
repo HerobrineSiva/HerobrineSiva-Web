@@ -28,7 +28,15 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en">
       <body>
         <div className="archive-app">
-          <SiteHeader ownerNavigationState={ownerNavigationState} />
+          <SiteHeader
+            ownerNavigationState={ownerNavigationState}
+            ownerNavigationExpiresAt={
+              ownerNavigationState === "verified" &&
+              authState.status === "authenticated"
+                ? authState.session.expiresAt
+                : undefined
+            }
+          />
           {children}
           <VisitorAnalytics />
         </div>
