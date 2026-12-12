@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageContainer } from "@/components/site-shell/page-container";
-import { beginVisitorGoogleSignInAction } from "@/features/visitor-intelligence/server/actions";
 import { VisitorLinkForm } from "@/features/visitor-intelligence/components/visitor-link-form";
 import { getAuthState } from "@/features/auth/server/provider";
 import { cookies } from "next/headers";
@@ -104,7 +103,19 @@ export default async function VisitorLinkPage({
                 required before linking.
               </p>
             )}
-            <form action={beginVisitorGoogleSignInAction}>
+            {notice === "cancelled" && (
+              <p role="status">
+                Google sign-in was cancelled. No history was linked. You can
+                try again whenever you&apos;re ready.
+              </p>
+            )}
+            {notice === "oauth-error" && (
+              <p role="alert">
+                Google sign-in could not be completed. No history was linked.
+                Please try again.
+              </p>
+            )}
+            <form method="post" action="/visitor/link/oauth">
               <button type="submit">Continue with Google</button>
             </form>
           </section>

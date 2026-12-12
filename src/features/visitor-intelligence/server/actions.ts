@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/features/auth/server/access";
-import { getAuthProvider, getAuthState } from "@/features/auth/server/provider";
+import { getAuthState } from "@/features/auth/server/provider";
 import { getVisitorServiceClient } from "@/features/visitor-intelligence/server/service-client";
 import {
   VISITOR_CONSENT_COOKIE,
@@ -17,34 +17,6 @@ export type VisitorLinkState = {
   status: "idle" | "success" | "error";
   message: string;
 };
-
-export async function beginVisitorGoogleSignInAction() {
-  const cookieStore = await cookies();
-  const visitorId = verifyVisitorCookie(
-    "visitor",
-    cookieStore.get(VISITOR_ID_COOKIE)?.value,
-  );
-  if (
-    cookieStore.get(VISITOR_CONSENT_COOKIE)?.value !== "accepted" ||
-    !visitorId
-  ) {
-    redirect("/visitor/link?notice=consent");
-  }
-
-  const provider = getAuthProvider();
-  if (!provider?.signInWithGoogle) {
-    redirect("/visitor/link?notice=unavailable");
-  }
-
-  let destination: string | null;
-  try {
-    destination = await provider.signInWithGoogle("/visitor/link");
-  } catch {
-    redirect("/visitor/link?notice=unavailable");
-  }
-  if (destination) redirect(destination);
-  redirect("/visitor/link?notice=unavailable");
-}
 
 export async function linkVisitorHistoryAction(
   _previousState: VisitorLinkState,

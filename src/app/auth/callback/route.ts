@@ -13,6 +13,16 @@ export async function GET(request: Request) {
     : returnTo === "/visitor/link"
       ? "/visitor/link"
       : "/admin";
+  const isVisitorLinkReturn = destination === "/visitor/link";
+  const oauthError =
+    requestUrl.searchParams.get("error") ??
+    requestUrl.searchParams.get("error_code") ??
+    requestUrl.searchParams.get("error_description");
+  const hasOAuthError = [
+    "error",
+    "error_code",
+    "error_description",
+  ].some((name) => requestUrl.searchParams.has(name));
 
   let appOrigin: string;
   try {
@@ -26,14 +36,39 @@ export async function GET(request: Request) {
     );
   }
 
-  if (code) {
-    const supabase = await createSupabaseServerClient();
-    if (supabase) {
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
-      if (!error) {
-        return NextResponse.redirect(new URL(destination, appOrigin));
+  if (isVisitorLinkReturn && (!code || hasOAuthError)) {
+    const cancellationCodes = new Set([
+      "access_denied",
+      "user_cancelled",
+      "user_cancel",
+    ]);
+    const notice =
+      oauthError && cancellationCodes.has(oauthError.toLowerCase())
+        ? "cancelled"
+        : "oauth-error";
+    return NextResponse.redirect(
+      new URL(`/visitor/link?notice=${notice}`, appOrigin),
+    );
+  }
+
+  if (code && !hasOAuthError) {
+    try {
+      const supabase = await createSupabaseServerClient();
+      if (supabase) {
+        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        if (!error) {
+          return NextResponse.redirect(new URL(destination, appOrigin));
+        }
       }
+    } catch {
+      // Failed or expired OAuth state must return to the retryable visitor-link page.
     }
+  }
+
+  if (isVisitorLinkReturn) {
+    return NextResponse.redirect(
+      new URL("/visitor/link?notice=oauth-error", appOrigin),
+    );
   }
 
   return NextResponse.redirect(
