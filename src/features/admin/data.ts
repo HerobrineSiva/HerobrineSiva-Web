@@ -1,11 +1,21 @@
 import { adminHomeHref } from "@/lib/archive-navigation";
 
+export type AdminNavigationLink = {
+  href: string;
+  label: string;
+};
+
+export type AdminNavigationGroup = {
+  title: string;
+  items: readonly AdminNavigationLink[];
+};
+
 export const adminDashboardLink = {
   href: adminHomeHref,
   label: "Dashboard",
 } as const;
 
-export const adminNavigationGroups = [
+export const adminNavigationGroups: readonly AdminNavigationGroup[] = [
   {
     title: "ARCHIVE",
     items: [

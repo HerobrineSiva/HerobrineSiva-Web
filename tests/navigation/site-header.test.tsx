@@ -28,7 +28,7 @@ vi.mock("next/link", () => ({
 function expectProtectedAdminLinksHidden() {
   for (const { label } of adminNavigationGroups.flatMap(({ items }) => items)) {
     expect(
-      screen.queryByRole("link", { name: label, exact: true }),
+      screen.queryByRole("link", { name: new RegExp(`^${label}$`) }),
     ).not.toBeInTheDocument();
   }
 }
@@ -210,7 +210,10 @@ describe("SiteHeader floating navigation", () => {
     fireEvent.click(toggle);
     const dialog = screen.getByRole("dialog", { name: "Primary navigation" });
 
-    fireEvent.cancel(dialog);
+    fireEvent(
+      dialog,
+      new Event("cancel", { bubbles: false, cancelable: true }),
+    );
 
     await waitFor(() => expect(dialog).not.toHaveAttribute("open"));
     expect(toggle).toHaveFocus();
@@ -254,12 +257,15 @@ describe("SiteHeader floating navigation", () => {
     render(<SiteHeader />);
     fireEvent.click(screen.getByRole("button", { name: "Open navigation menu" }));
     fireEvent.click(screen.getByRole("button", { name: "ARCHIVE" }));
-    fireEvent.click(screen.getByRole("link", { name: "PROJECTS" }));
-
-    await waitFor(() =>
-      expect(
-        screen.getByRole("dialog", { name: "Primary navigation" }),
-      ).not.toHaveAttribute("open"),
+    const dialog = screen.getByRole("dialog", { name: "Primary navigation" });
+    const projectsLink = screen.getByRole("link", { name: "PROJECTS" });
+    projectsLink.addEventListener(
+      "click",
+      (event) => event.preventDefault(),
+      { once: true },
     );
+    fireEvent.click(projectsLink);
+
+    await waitFor(() => expect(dialog).not.toHaveAttribute("open"));
   });
 });

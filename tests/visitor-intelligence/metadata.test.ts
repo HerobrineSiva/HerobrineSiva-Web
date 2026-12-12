@@ -109,9 +109,9 @@ describe("Visitor analytics metadata", () => {
     ]) {
       expect(hardeningSql).toContain(route);
     }
-    expect(hardeningSql).toContain("pg_catalog.position('?' in p_path) > 0");
-    expect(hardeningSql).toContain("pg_catalog.position('#' in p_path) > 0");
-    expect(hardeningSql).toContain("pg_catalog.position('\\' in p_path) > 0");
+    expect(hardeningSql).toContain("pg_catalog.strpos(p_path, '?') > 0");
+    expect(hardeningSql).toContain("pg_catalog.strpos(p_path, '#') > 0");
+    expect(hardeningSql).toContain("pg_catalog.strpos(p_path, '\\') > 0");
     expect(hardeningSql).toContain("p_path ~ '[\\x00-\\x1f\\x7f]'");
   });
 

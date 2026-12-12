@@ -46,3 +46,6 @@ next-env.d.ts
 
 # Temporary investigation scripts
 /scratch/
+
+# Local VS Code workspace configuration
+.vscode/

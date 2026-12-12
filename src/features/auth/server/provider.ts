@@ -24,6 +24,13 @@ export type FreshMfaVerificationResult =
   | { status: "verified" }
   | { status: "invalid" | "unavailable" | "error" };
 
+class DatabaseRoleLookupError extends Error {
+  constructor() {
+    super("Could not verify the user's database role.");
+    this.name = "DatabaseRoleLookupError";
+  }
+}
+
 const realAuthProvider: AuthProvider = {
   async getSession(): Promise<AuthSession | null> {
     const supabase = await createSupabaseServerClient();
@@ -67,42 +74,37 @@ const realAuthProvider: AuthProvider = {
         }
       }
 
-      let role: AuthRole = "visitor";
-      let isDisabled = false;
+      let userRow: { role: unknown; disabled_at: unknown } | null = null;
 
       try {
-        const { data: userRow } = await supabase
+        const { data, error } = await supabase
           .from("users")
           .select("role, disabled_at")
           .eq("id", user.id)
           .maybeSingle();
 
-        if (userRow) {
-          if (userRow.disabled_at) {
-            isDisabled = true;
-          } else if (
-            userRow.role === "owner" ||
-            userRow.role === "admin" ||
-            userRow.role === "visitor"
-          ) {
-            role = userRow.role;
-          }
+        if (error) {
+          throw new DatabaseRoleLookupError();
         }
-      } catch {
-        // Table query failed or restricted by RLS
+        userRow = data;
+      } catch (error) {
+        if (error instanceof DatabaseRoleLookupError) {
+          throw error;
+        }
+        throw new DatabaseRoleLookupError();
       }
 
-      if (!isDisabled && role === "visitor") {
-        const metadataRole = user.app_metadata?.role;
-        if (metadataRole === "owner" || metadataRole === "admin") {
-          role = metadataRole;
-        }
-      }
-
-      if (isDisabled) {
+      if (
+        !userRow ||
+        userRow.disabled_at !== null ||
+        (userRow.role !== "owner" &&
+          userRow.role !== "admin" &&
+          userRow.role !== "visitor")
+      ) {
         return null;
       }
 
+      const role: AuthRole = userRow.role;
       const isOwnerAdmin = role === "owner" || role === "admin";
       const providerType =
         user.app_metadata?.provider === "google"
@@ -123,7 +125,10 @@ const realAuthProvider: AuthProvider = {
         mfaRequired: isOwnerAdmin,
         mfaVerified,
       };
-    } catch {
+    } catch (error) {
+      if (error instanceof DatabaseRoleLookupError) {
+        throw error;
+      }
       return null;
     }
   },

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import styles from "@/features/visitor-intelligence/components/visitor-analytics.module.css";
 import { resolveTrackablePage } from "@/features/visitor-intelligence/routes";
 
@@ -10,6 +10,7 @@ type Consent = "accepted" | "declined" | null;
 
 const MAX_TRACK_ATTEMPTS = 3;
 const RETRY_DELAY_MS = [500, 1500] as const;
+const PROMPT_AUTO_COLLAPSE_MS = 12_000;
 
 let requestQueue: Promise<unknown> = Promise.resolve();
 
@@ -34,9 +35,23 @@ function readConsent(): Consent {
   return value === "accepted" || value === "declined" ? value : null;
 }
 
+const consentListeners = new Set<() => void>();
+
+function subscribeToConsent(listener: () => void) {
+  consentListeners.add(listener);
+  return () => {
+    consentListeners.delete(listener);
+  };
+}
+
+function getServerConsent(): Consent {
+  return null;
+}
+
 function storeConsent(consent: Exclude<Consent, null>) {
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
   document.cookie = `visitor_analytics_consent=${consent}; Max-Age=15552000; Path=/; SameSite=Lax${secure}`;
+  consentListeners.forEach((listener) => listener());
 }
 
 function wait(milliseconds: number): Promise<void> {
@@ -45,15 +60,35 @@ function wait(milliseconds: number): Promise<void> {
 
 export function VisitorAnalytics() {
   const pathname = usePathname();
-  const [consent, setConsent] = useState<Consent>(null);
+  const consent = useSyncExternalStore(
+    subscribeToConsent,
+    readConsent,
+    getServerConsent,
+  );
   const [manage, setManage] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [notice, setNotice] = useState("");
   const lastTrackedKey = useRef<string | null>(null);
   const currentTrackingKey = useRef<string | null>(null);
 
   useEffect(() => {
-    setConsent(readConsent());
-  }, []);
+    if (
+      consent !== null ||
+      collapsed ||
+      manage ||
+      readConsent() !== null
+    ) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setCollapsed(true);
+    }, PROMPT_AUTO_COLLAPSE_MS);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [collapsed, consent, manage]);
 
   useEffect(() => {
     const trackingKey = `${pathname}`;
@@ -71,15 +106,15 @@ export function VisitorAnalytics() {
     }
 
     lastTrackedKey.current = trackingKey;
-    let requestId: string;
-    try {
-      requestId = crypto.randomUUID();
-    } catch {
-      setNotice("Analytics could not create a secure request identifier.");
-      return;
-    }
-
     void enqueueRequest(async () => {
+      let requestId: string;
+      try {
+        requestId = crypto.randomUUID();
+      } catch {
+        setNotice("Analytics could not create a secure request identifier.");
+        return;
+      }
+
       for (let attempt = 1; attempt <= MAX_TRACK_ATTEMPTS; attempt += 1) {
         if (
           currentTrackingKey.current !== trackingKey ||
@@ -147,18 +182,17 @@ export function VisitorAnalytics() {
 
   function chooseConsent(value: Exclude<Consent, null>) {
     storeConsent(value);
-    setConsent(value);
     if (value === "declined") {
       currentTrackingKey.current = null;
       lastTrackedKey.current = null;
     }
     setManage(false);
+    setCollapsed(false);
     setNotice("");
   }
 
   async function withdrawAndDelete() {
     storeConsent("declined");
-    setConsent("declined");
     currentTrackingKey.current = null;
     lastTrackedKey.current = null;
     setManage(false);
@@ -181,9 +215,17 @@ export function VisitorAnalytics() {
     }
   }
 
+  const showFullPanel = manage || (consent === null && !collapsed);
+  const statusLabel =
+    consent === "accepted"
+      ? "Analytics allowed"
+      : consent === "declined"
+        ? "Analytics declined"
+        : "Analytics off";
+
   return (
     <aside className={styles.root} aria-label="Visitor analytics preferences">
-      {consent === null || manage ? (
+      {showFullPanel ? (
         <div className={styles.panel}>
           <p className={styles.eyebrow}>PRIVACY PREFERENCE</p>
           <p className={styles.copy}>
@@ -203,11 +245,14 @@ export function VisitorAnalytics() {
             >
               Decline
             </button>
-            {consent !== null && (
+            {(consent !== null || manage) && (
               <button
                 type="button"
                 className={styles.textButton}
-                onClick={() => setManage(false)}
+                onClick={() => {
+                  setManage(false);
+                  if (consent === null) setCollapsed(true);
+                }}
               >
                 Close
               </button>
@@ -216,10 +261,14 @@ export function VisitorAnalytics() {
         </div>
       ) : (
         <div className={styles.status}>
-          <span>
-            Analytics {consent === "accepted" ? "allowed" : "declined"}
-          </span>
-          <button type="button" onClick={() => setManage(true)}>
+          <span>{statusLabel}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setCollapsed(false);
+              setManage(true);
+            }}
+          >
             Privacy settings
           </button>
         </div>

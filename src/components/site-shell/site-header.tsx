@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   adminDashboardLink,
   adminNavigationGroups,
+  type AdminNavigationLink,
 } from "@/features/admin/data";
 import { archiveNavigation, archiveSections } from "@/lib/archive-navigation";
 import { PageContainer } from "./page-container";
@@ -19,7 +20,7 @@ export type OwnerNavigationState =
 type NavigationCategory = {
   id: string;
   label: string;
-  links: readonly { href: string; label: string }[];
+  links: readonly AdminNavigationLink[];
 };
 
 const archiveRoutes = new Set([
@@ -32,7 +33,7 @@ const archiveRoutes = new Set([
 function getNavigationCategories(
   ownerNavigationState: OwnerNavigationState,
 ): NavigationCategory[] {
-  const ownerLinks =
+  const ownerLinks: AdminNavigationLink[] =
     ownerNavigationState === "verified"
       ? adminNavigationGroups.flatMap(({ items }) => items)
       : [{ ...adminDashboardLink, label: "Verify Owner Access" }];

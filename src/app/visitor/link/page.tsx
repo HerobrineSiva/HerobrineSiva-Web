@@ -59,7 +59,8 @@ export default async function VisitorLinkPage({
             <h2>No consented visitor history is available</h2>
             <p>
               Accept optional analytics first, then browse with analytics
-              enabled before choosing whether to connect this browser's history.
+              enabled before choosing whether to connect this browser&apos;s
+              history.
             </p>
             <Link href="/privacy">Review the privacy notice</Link>
           </section>
@@ -67,7 +68,8 @@ export default async function VisitorLinkPage({
           <section className={styles.panel}>
             <h2>Confirm the account connection</h2>
             <p>
-              This operation links only this browser's pseudonymous history.
+              This operation links only this browser&apos;s pseudonymous
+              history.
               Signing in alone does not link or reveal visitor history.
             </p>
             <VisitorLinkForm />

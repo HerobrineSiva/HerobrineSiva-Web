@@ -139,4 +139,80 @@ describe("Visitor analytics consent controls", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock.mock.calls[1]?.[1]?.method).toBe("DELETE");
   });
+
+  it("collapses the first-visit panel after 12 seconds under StrictMode without deciding consent or tracking, and stays open when Privacy settings is reopened", async () => {
+    vi.useFakeTimers();
+    const { unmount } = render(
+      <StrictMode>
+        <VisitorAnalytics />
+      </StrictMode>,
+    );
+
+    expect(screen.getByText("PRIVACY PREFERENCE")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Allow analytics" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "privacy notice" }),
+    ).toHaveAttribute("href", "/privacy");
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(11_999);
+    });
+    expect(screen.getByText("PRIVACY PREFERENCE")).toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(screen.queryByText("PRIVACY PREFERENCE")).not.toBeInTheDocument();
+    expect(screen.getByText("Analytics off")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Privacy settings" }),
+    ).toBeInTheDocument();
+    expect(document.cookie).not.toContain("visitor_analytics_consent=");
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Privacy settings" }));
+    expect(screen.getByText("PRIVACY PREFERENCE")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Withdraw and delete history" }),
+    ).toBeInTheDocument();
+
+    // Ensure reopening Privacy settings does not auto-collapse while reading
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15_000);
+    });
+    expect(screen.getByText("PRIVACY PREFERENCE")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByText("PRIVACY PREFERENCE")).not.toBeInTheDocument();
+    expect(screen.getByText("Analytics off")).toBeInTheDocument();
+
+    unmount();
+  });
+
+  it("shows only the compact status bar for returning visitors with saved consent", async () => {
+    document.cookie =
+      "visitor_analytics_consent=declined; Max-Age=3600; Path=/; SameSite=Lax";
+
+    render(<VisitorAnalytics />);
+
+    expect(await screen.findByText("Analytics declined")).toBeInTheDocument();
+    expect(screen.queryByText("PRIVACY PREFERENCE")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Privacy settings" }),
+    ).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("cleans up the auto-collapse timer on unmount", async () => {
+    vi.useFakeTimers();
+    const { unmount } = render(<VisitorAnalytics />);
+    unmount();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(12_000);
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });
