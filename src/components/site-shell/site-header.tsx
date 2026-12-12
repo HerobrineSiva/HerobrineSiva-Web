@@ -35,7 +35,8 @@ const publicArchiveLinks: readonly AdminNavigationLink[] = archiveNavigation
   .filter(({ href }) => archiveRoutes.has(href))
   .map((link) =>
     link.href === "/" ? { ...link, label: "EXPLORE" } : link,
-  );
+  )
+  .concat({ href: "/privacy-preferences", label: "Privacy Preferences" });
 
 function getNavigationCategories(
   ownerNavigationState: OwnerNavigationState,

@@ -61,7 +61,8 @@ export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) {
     return NextResponse.json({ status: "forbidden" }, { status: 403 });
   }
-  if (request.cookies.get(VISITOR_CONSENT_COOKIE)?.value !== "accepted") {
+  const consent = request.cookies.get(VISITOR_CONSENT_COOKIE)?.value;
+  if (consent !== undefined && consent !== "accepted") {
     return new NextResponse(null, { status: 204 });
   }
 

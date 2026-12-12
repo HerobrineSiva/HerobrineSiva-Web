@@ -110,6 +110,7 @@ describe("SiteHeader floating navigation", () => {
       ["CERTIFICATES", "/certificates"],
       ["KNOWLEDGE", "/knowledge"],
       ["PROFILE", "/profile"],
+      ["Privacy Preferences", "/privacy-preferences"],
     ];
     for (const [label, href] of expectedArchiveLinks) {
       expect(screen.getByRole("link", { name: label })).toHaveAttribute(
@@ -167,6 +168,9 @@ describe("SiteHeader floating navigation", () => {
       "href",
       "/profile",
     );
+    expect(
+      screen.getByRole("link", { name: "Privacy Preferences" }),
+    ).toHaveAttribute("href", "/privacy-preferences");
     expectProtectedAdminLinksHidden();
   });
 
@@ -235,6 +239,9 @@ describe("SiteHeader floating navigation", () => {
       "href",
       "/profile",
     );
+    expect(
+      screen.getByRole("link", { name: "Privacy Preferences" }),
+    ).toHaveAttribute("href", "/privacy-preferences");
     expect(
       screen.queryByRole("link", { name: "Dashboard" }),
     ).not.toBeInTheDocument();

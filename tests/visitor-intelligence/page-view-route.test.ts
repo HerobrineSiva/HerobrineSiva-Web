@@ -385,12 +385,25 @@ describe("Visitor page-view ingestion", () => {
     expect(activeState.pageViews[0]?.p_page_path).toBe("/projects/[project]");
   });
 
-  it("does not record without consent or from a cross-origin request", async () => {
+  it("records for a new visitor without a saved preference and preserves a declined choice", async () => {
+    const visitorId = "a1111111-1111-4111-8111-111111111111";
     const noConsent = await POST(
-      request({ path: "/", title: "Home" }, ""),
+      request(
+        { path: "/", title: "Home" },
+        `${VISITOR_ID_COOKIE}=${signVisitorCookie("visitor", visitorId)}`,
+      ),
     );
-    expect(noConsent.status).toBe(204);
-    expect(activeState.visitor).toBeNull();
+    expect(noConsent.status).toBe(200);
+    expect(activeState.pageViews).toHaveLength(1);
+
+    const declined = await POST(
+      request(
+        { path: "/projects", title: "Projects" },
+        `${VISITOR_CONSENT_COOKIE}=declined; ${VISITOR_ID_COOKIE}=${signVisitorCookie("visitor", visitorId)}`,
+      ),
+    );
+    expect(declined.status).toBe(204);
+    expect(activeState.pageViews).toHaveLength(1);
 
     const crossOrigin = new NextRequest(
       "http://localhost:3000/api/visitor/page-view",
@@ -406,7 +419,7 @@ describe("Visitor page-view ingestion", () => {
       },
     );
     expect((await POST(crossOrigin)).status).toBe(403);
-    expect(activeState.visitor).toBeNull();
+    expect(activeState.pageViews).toHaveLength(1);
   });
 
   it("rejects private paths and paths with query parameters", async () => {
@@ -427,6 +440,22 @@ describe("Visitor page-view ingestion", () => {
       request({ path: "/", title: "Home" }, `${VISITOR_CONSENT_COOKIE}=accepted`),
     );
     expect(response.status).toBe(428);
+    expect(activeState.visitor).toBeNull();
+  });
+
+  it("fails closed when the service-role ingestion client is unavailable", async () => {
+    collaborators.client = null;
+    const visitorId = "a1111111-1111-4111-8111-111111111111";
+
+    const response = await POST(
+      request(
+        { path: "/", title: "Home" },
+        `${VISITOR_ID_COOKIE}=${signVisitorCookie("visitor", visitorId)}`,
+      ),
+    );
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ status: "unavailable" });
     expect(activeState.visitor).toBeNull();
   });
 

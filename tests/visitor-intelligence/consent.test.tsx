@@ -1,10 +1,4 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, render, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VisitorAnalytics } from "@/features/visitor-intelligence/components/visitor-analytics";
@@ -17,17 +11,11 @@ vi.mock("next/navigation", () => ({
   usePathname: () => mocks.pathname,
 }));
 
-vi.mock("next/link", () => ({
-  default: ({
-    children,
-    href,
-  }: {
-    children: React.ReactNode;
-    href: string;
-  }) => <a href={href}>{children}</a>,
-}));
-
 const fetchMock = vi.fn();
+
+function setConsent(consent: "accepted" | "declined") {
+  document.cookie = `visitor_analytics_consent=${consent}; Max-Age=3600; Path=/; SameSite=Lax`;
+}
 
 beforeEach(() => {
   mocks.pathname = "/";
@@ -40,18 +28,43 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
-describe("Visitor analytics consent controls", () => {
-  it("does not collect before consent and starts tracking only after opt-in", async () => {
+describe("Visitor analytics consent", () => {
+  it("initializes identity and records a first visit when no preference is saved", async () => {
+    const { container } = render(<VisitorAnalytics />);
+
+    expect(container).toBeEmptyDOMElement();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/visitor/identity");
+    expect(fetchMock.mock.calls[1]?.[0]).toBe("/api/visitor/page-view");
+    expect(document.cookie).not.toContain("visitor_analytics_consent=");
+  });
+
+  it("does not collect when consent has been declined", () => {
+    setConsent("declined");
     render(<VisitorAnalytics />);
 
-    expect(
-      screen.getByRole("button", { name: "Allow analytics" }),
-    ).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: "Allow analytics" }));
+  it("does not log an HTTP 503 as an error or retry identity initialization", async () => {
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    fetchMock.mockResolvedValue({ status: 503, ok: false });
+
+    render(<VisitorAnalytics />);
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/visitor/identity");
+    expect(error).not.toHaveBeenCalled();
+    expect(warning).toHaveBeenCalledOnce();
+  });
+
+  it("tracks a safe page only after accepted consent exists", async () => {
+    setConsent("accepted");
+    render(<VisitorAnalytics />);
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/visitor/identity");
@@ -63,20 +76,10 @@ describe("Visitor analytics consent controls", () => {
     expect(body).not.toHaveProperty("title");
   });
 
-  it("records the decline preference without sending a page view", async () => {
-    render(<VisitorAnalytics />);
-    fireEvent.click(screen.getByRole("button", { name: "Decline" }));
-
-    expect(
-      await screen.findByText("Analytics declined"),
-    ).toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("sends a safe route template instead of a dynamic path segment", async () => {
+  it("uses a safe route template instead of a dynamic path segment", async () => {
+    setConsent("accepted");
     mocks.pathname = "/projects/private-user-id";
     render(<VisitorAnalytics />);
-    fireEvent.click(screen.getByRole("button", { name: "Allow analytics" }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     const body = JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string);
@@ -86,9 +89,10 @@ describe("Visitor analytics consent controls", () => {
 
   it("retries with the same idempotency key and suppresses Strict Mode rerenders", async () => {
     vi.useFakeTimers();
+    setConsent("accepted");
     fetchMock
       .mockResolvedValueOnce({ status: 200, ok: true })
-      .mockResolvedValueOnce({ status: 503, ok: false })
+      .mockResolvedValueOnce({ status: 500, ok: false })
       .mockResolvedValueOnce({ status: 200, ok: true })
       .mockResolvedValueOnce({ status: 200, ok: true });
 
@@ -97,7 +101,6 @@ describe("Visitor analytics consent controls", () => {
         <VisitorAnalytics />
       </StrictMode>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Allow analytics" }));
     await act(async () => {});
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -116,103 +119,5 @@ describe("Visitor analytics consent controls", () => {
       </StrictMode>,
     );
     expect(fetchMock).toHaveBeenCalledTimes(4);
-  });
-
-  it("does not retry after consent is withdrawn", async () => {
-    vi.useFakeTimers();
-    fetchMock.mockResolvedValueOnce({ status: 503, ok: false });
-
-    render(<VisitorAnalytics />);
-    fireEvent.click(screen.getByRole("button", { name: "Allow analytics" }));
-    await act(async () => {});
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/visitor/identity");
-
-    fireEvent.click(screen.getByRole("button", { name: "Privacy settings" }));
-    fireEvent.click(
-      screen.getByRole("button", { name: "Withdraw and delete history" }),
-    );
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(500);
-    });
-
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(fetchMock.mock.calls[1]?.[1]?.method).toBe("DELETE");
-  });
-
-  it("collapses the first-visit panel after 12 seconds under StrictMode without deciding consent or tracking, and stays open when Privacy settings is reopened", async () => {
-    vi.useFakeTimers();
-    const { unmount } = render(
-      <StrictMode>
-        <VisitorAnalytics />
-      </StrictMode>,
-    );
-
-    expect(screen.getByText("PRIVACY PREFERENCE")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Allow analytics" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "privacy notice" }),
-    ).toHaveAttribute("href", "/privacy");
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(11_999);
-    });
-    expect(screen.getByText("PRIVACY PREFERENCE")).toBeInTheDocument();
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(1);
-    });
-    expect(screen.queryByText("PRIVACY PREFERENCE")).not.toBeInTheDocument();
-    expect(screen.getByText("Analytics off")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Privacy settings" }),
-    ).toBeInTheDocument();
-    expect(document.cookie).not.toContain("visitor_analytics_consent=");
-    expect(fetchMock).not.toHaveBeenCalled();
-
-    fireEvent.click(screen.getByRole("button", { name: "Privacy settings" }));
-    expect(screen.getByText("PRIVACY PREFERENCE")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Withdraw and delete history" }),
-    ).toBeInTheDocument();
-
-    // Ensure reopening Privacy settings does not auto-collapse while reading
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(15_000);
-    });
-    expect(screen.getByText("PRIVACY PREFERENCE")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    expect(screen.queryByText("PRIVACY PREFERENCE")).not.toBeInTheDocument();
-    expect(screen.getByText("Analytics off")).toBeInTheDocument();
-
-    unmount();
-  });
-
-  it("shows only the compact status bar for returning visitors with saved consent", async () => {
-    document.cookie =
-      "visitor_analytics_consent=declined; Max-Age=3600; Path=/; SameSite=Lax";
-
-    render(<VisitorAnalytics />);
-
-    expect(await screen.findByText("Analytics declined")).toBeInTheDocument();
-    expect(screen.queryByText("PRIVACY PREFERENCE")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Privacy settings" }),
-    ).toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("cleans up the auto-collapse timer on unmount", async () => {
-    vi.useFakeTimers();
-    const { unmount } = render(<VisitorAnalytics />);
-    unmount();
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(12_000);
-    });
-    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

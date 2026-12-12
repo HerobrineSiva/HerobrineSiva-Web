@@ -26,29 +26,32 @@ export default function PrivacyPage() {
           <p className="page-eyebrow">PRIVACY / VISITOR ANALYTICS</p>
           <h1 className="page-title">Your privacy choices</h1>
           <p>
-            You can browse the public archive without registering, signing in,
-            or accepting analytics.
+            You can browse the public archive without registering or signing in.
+            First-party analytics are enabled for new visitors by default, and
+            you can turn them off at any time.
           </p>
         </header>
         <div className={styles.content}>
           <section>
-            <h2>Optional, first-party analytics</h2>
+            <h2>First-party analytics and your choices</h2>
             <p>
-              Analytics starts only after you select “Allow analytics” in the
-              on-page privacy preference. Declining does not limit site access.
-              A first-party cookie stores a random pseudonymous visitor
-              identifier; a separate cookie identifies an activity session.
+              Analytics starts by default on public pages unless this browser
+              has a saved decline. The Allow Analytics preference is enabled by
+              default; changes take effect when you save them. Declining does
+              not limit site access. A first-party cookie stores a random
+              pseudonymous visitor identifier; a separate cookie identifies an
+              activity session.
             </p>
           </section>
           <section>
             <h2>What is recorded</h2>
             <p>
-              With consent, the server records page path without query strings,
-              page title, visit timestamps, the order of pages in a session,
-              browser family and major version, operating system, device
-              category, and referring domain when available. It does not store
-              raw IP addresses, full referrer URLs, precise location, form
-              contents, keystrokes, or raw user-agent strings.
+              When analytics is enabled, the server records page path without
+              query strings, page title, visit timestamps, the order of pages
+              in a session, browser family and major version, operating system,
+              device category, and referring domain when available. It does not
+              store raw IP addresses, full referrer URLs, precise location,
+              form contents, keystrokes, or raw user-agent strings.
             </p>
           </section>
           <section>
@@ -74,7 +77,7 @@ export default function PrivacyPage() {
           <section>
             <h2>Change your choice or remove history</h2>
             <p>
-              Use “Privacy settings” on a public page to change consent.
+              Use the Privacy Preferences page to change your choice.
               “Withdraw and delete history” immediately disables tracking and
               requests deletion of this browser’s visitor record, its sessions,
               page views, and any account link. An administrator can also remove

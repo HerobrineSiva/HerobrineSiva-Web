@@ -2,16 +2,18 @@
 
 ## Architecture and privacy
 
-Visitor analytics is optional and is inactive until a browser accepts the
-first-party consent preference. Public page tracking excludes admin, auth,
-account-linking, and API routes. Only the explicit public route allowlist is
-tracked. Dynamic project, knowledge, achievement, and skill paths are stored as
-safe route templates; certificate paths and unknown routes are excluded. The
-server assigns fixed titles to allowed routes rather than trusting browser
-titles. Query strings, fragments, and dynamic path values are never stored.
-Referrers are reduced to external hostnames, and the user-agent is parsed
-transiently into a browser family/major version, operating system, and device
-category. Raw IP addresses and raw user-agent strings are not stored.
+Visitor analytics is enabled by default on public pages unless a browser has a
+saved declined preference. The Privacy Preferences toggle is enabled by
+default, and changes take effect when saved. Public page tracking excludes
+admin, auth, account-linking, and API routes. Only the explicit public route
+allowlist is tracked. Dynamic project, knowledge, achievement, and skill paths
+are stored as safe route templates; certificate paths and unknown routes are
+excluded. The server assigns fixed titles to allowed routes rather than
+trusting browser titles. Query strings, fragments, and dynamic path values are
+never stored. Referrers are reduced to external hostnames, and the user-agent
+is parsed transiently into a browser family/major version, operating system,
+and device category. Raw IP addresses and raw user-agent strings are not
+stored.
 
 The server issues cryptographically random visitor and session UUIDs in
 HttpOnly, SameSite=Lax cookies, signed with
@@ -45,9 +47,7 @@ to the intended Supabase project using the established migration workflow.
 The second migration scrubs existing page paths and titles to the safe
 allowlist, adds idempotency keys, and installs transactional identity
 registration and withdrawal handling. Review both migration files before
-applying them. Do not grant anonymous table access or disable RLS. Configure
-these server-side
-environment variables before enabling collection:
+applying them. Do not grant anonymous table access or disable RLS. Configure these server-side environment variables for collection:
 
 - `SUPABASE_SERVICE_ROLE_KEY`: Supabase service-role/secret key. Never prefix
   this variable with `NEXT_PUBLIC_` or expose its value to the browser.
@@ -57,9 +57,10 @@ environment variables before enabling collection:
 - `VISITOR_ANALYTICS_RETENTION_DAYS`: optional integer from 30 to 730;
   defaults to 180.
 
-The existing Supabase URL and public anon key settings are also required. If
-the service-role key or signing secret is missing/invalid, ingestion and
-account linking fail closed and the public site remains usable.
+`SUPABASE_URL` (or `NEXT_PUBLIC_SUPABASE_URL`) and the existing public anon key
+settings are also used by the application. If the service-role key or signing
+secret is missing/invalid, identity initialization and ingestion fail closed
+with HTTP 503, and the public site remains usable.
 
 The Google OAuth provider must permit the `/visitor/link` callback destination
 and allow the desired sign-in/signup behavior. The account-link page does not
