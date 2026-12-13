@@ -25,6 +25,7 @@ type ProviderOptions = {
   queryException?: Error;
   metadataRole?: string;
   aal?: "aal1" | "aal2";
+  sessionAvailable?: boolean;
 };
 
 function createAuthClient(options: ProviderOptions = {}) {
@@ -57,7 +58,12 @@ function createAuthClient(options: ProviderOptions = {}) {
         error: null,
       })),
       getSession: vi.fn(async () => ({
-        data: { session: { expires_at: 1_900_000_000 } },
+        data: {
+          session:
+            options.sessionAvailable === false
+              ? null
+              : { expires_at: 1_900_000_000, user: { id: userId } },
+        },
       })),
       mfa: {
         getAuthenticatorAssuranceLevel: vi.fn(async () => ({
@@ -88,6 +94,15 @@ beforeEach(() => {
 });
 
 describe("canonical database authentication roles", () => {
+  it("does not treat a user without a persistent Supabase session as authenticated", async () => {
+    useAuthClient({ sessionAvailable: false });
+
+    await expect(getAuthProvider()?.getSession()).resolves.toBeNull();
+    await expect(getAuthState()).resolves.toEqual({
+      status: "unauthenticated",
+    });
+  });
+
   it.each(["admin", "owner"] as const)(
     "keeps an active database visitor as visitor with stale %s metadata",
     async (metadataRole) => {

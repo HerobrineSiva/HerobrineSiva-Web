@@ -50,11 +50,19 @@ const realAuthProvider: AuthProvider = {
 
       const {
         data: { session },
+        error: sessionError,
       } = await supabase.auth.getSession();
 
-      const expiresAt = session?.expires_at
-        ? new Date(session.expires_at * 1000).toISOString()
-        : new Date(Date.now() + 3600 * 1000).toISOString();
+      if (
+        sessionError ||
+        !session?.expires_at ||
+        session.user.id !== user.id ||
+        session.expires_at * 1000 <= Date.now()
+      ) {
+        return null;
+      }
+
+      const expiresAt = new Date(session.expires_at * 1000).toISOString();
 
       const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
       const currentLevel = aalData?.currentLevel;
