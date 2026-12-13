@@ -224,10 +224,11 @@ body {
 }
 
 .global-header {
-	position: relative;
-	z-index: 10;
+	position: sticky;
+	top: 0;
+	z-index: 20;
 	border-bottom: 1px solid var(--archive-line);
-	background: rgb(8 10 9 / 76%);
+	background: rgb(8 10 9 / 94%);
 	backdrop-filter: blur(18px);
 }
 
