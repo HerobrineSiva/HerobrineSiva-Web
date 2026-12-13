@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
-import { SkillArchive } from "@/features/skills/components/skill-archive";
+import { Suspense } from "react";
+import {
+  SkillArchive,
+  SkillArchiveLoading,
+} from "@/features/skills/components/skill-archive";
 
 export const metadata: Metadata = {
   title: "Skills — HEROBRINE — THE LEGACY ARCHIVE",
@@ -8,5 +12,9 @@ export const metadata: Metadata = {
 };
 
 export default function SkillsPage() {
-  return <SkillArchive />;
+  return (
+    <Suspense fallback={<SkillArchiveLoading />}>
+      <SkillArchive />
+    </Suspense>
+  );
 }

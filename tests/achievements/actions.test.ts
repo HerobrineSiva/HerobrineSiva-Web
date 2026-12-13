@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   requireAdmin: vi.fn(),
@@ -25,7 +25,10 @@ type DatabaseCall = {
   payload?: unknown;
 };
 
-function createClient() {
+function createClient(insertResult: QueryResult = {
+  data: { id: achievementId },
+  error: null,
+}) {
   const calls: DatabaseCall[] = [];
   const from = vi.fn((table: string) => {
     let operation: DatabaseCall["operation"] = "select";
@@ -44,10 +47,7 @@ function createClient() {
         return builder;
       },
       single() {
-        return Promise.resolve({
-          data: { id: achievementId },
-          error: null,
-        });
+        return Promise.resolve(insertResult);
       },
       then(
         resolve: (value: QueryResult) => unknown,
@@ -94,7 +94,11 @@ beforeEach(() => {
   mocks.revalidatePath.mockReset();
 });
 
-describe("achievement dashboard-count invalidation", () => {
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("achievement creation", () => {
   it("saves the record to achievements and invalidates the dashboard", async () => {
     const mock = createClient();
     mocks.getAdminSupabaseClient.mockResolvedValue({
@@ -118,5 +122,89 @@ describe("achievement dashboard-count invalidation", () => {
       }),
     );
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/admin");
+  });
+
+  it("returns a field-specific message for a duplicate slug", async () => {
+    const mock = createClient({
+      data: null,
+      error: {
+        code: "23505",
+        message: 'duplicate key value violates unique constraint "achievements_slug_key"',
+        details: "Key (slug)=(first-achievement) already exists.",
+        hint: "",
+      },
+    });
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.getAdminSupabaseClient.mockResolvedValue({
+      status: "available",
+      client: mock.client,
+    });
+
+    await expect(
+      saveAchievementAction({ status: "idle" }, validForm()),
+    ).resolves.toMatchObject({
+      status: "error",
+      fieldErrors: { slug: "This slug is already in use. Choose a different slug." },
+      message: "An achievement with this URL slug already exists. Choose a different slug.",
+    });
+
+    expect(errorLog).toHaveBeenCalledWith(
+      "[achievements] Failed to insert achievement",
+      expect.objectContaining({
+        code: "23505",
+        constraint: "achievements_slug_key",
+        details: "Key (slug)=(first-achievement) already exists.",
+      }),
+    );
+  });
+
+  it("logs other insert failures but returns only a generic message", async () => {
+    const mock = createClient({
+      data: null,
+      error: {
+        code: "23514",
+        message: "new row violates check constraint secret_constraint",
+        details: "Sensitive database detail",
+        hint: "Internal database hint",
+      },
+    });
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.getAdminSupabaseClient.mockResolvedValue({
+      status: "available",
+      client: mock.client,
+    });
+
+    const result = await saveAchievementAction({ status: "idle" }, validForm());
+
+    expect(result).toEqual({
+      status: "error",
+      message: "The achievement could not be created. Please try again.",
+    });
+    expect(JSON.stringify(result)).not.toContain("Sensitive database detail");
+    expect(JSON.stringify(result)).not.toContain("secret_constraint");
+    expect(errorLog).toHaveBeenCalledWith(
+      "[achievements] Failed to insert achievement",
+      expect.objectContaining({
+        code: "23514",
+        message: "new row violates check constraint secret_constraint",
+        details: "Sensitive database detail",
+        hint: "Internal database hint",
+        constraint: "secret_constraint",
+      }),
+    );
+  });
+
+  it("returns validation errors without contacting Supabase", async () => {
+    const form = validForm();
+    form.set("slug", "Invalid Slug");
+
+    await expect(
+      saveAchievementAction({ status: "idle" }, form),
+    ).resolves.toMatchObject({
+      status: "invalid",
+      fieldErrors: { slug: expect.any(String) },
+    });
+
+    expect(mocks.getAdminSupabaseClient).not.toHaveBeenCalled();
   });
 });

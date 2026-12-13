@@ -29,7 +29,11 @@ function SkillRelationships({
         <ul>
           {records.map((record) => (
             <li key={record.id}>
-              <Link href={record.href}>{record.label}</Link>
+              {record.href ? (
+                <Link href={record.href}>{record.label}</Link>
+              ) : (
+                record.label
+              )}
             </li>
           ))}
         </ul>

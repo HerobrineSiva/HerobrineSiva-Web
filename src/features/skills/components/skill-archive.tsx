@@ -1,11 +1,10 @@
 import { PageContainer } from "@/components/site-shell/page-container";
 import { SkillCard } from "@/features/skills/components/skill-card";
 import { SkillEmptyState } from "@/features/skills/components/skill-empty-state";
-import { getSkillArchiveState } from "@/features/skills/data/skills";
+import { getPublicSkills } from "@/features/skills/server/public-repository";
+import type { SkillArchiveState } from "@/features/skills/types";
 
-export function SkillArchive() {
-  const state = getSkillArchiveState();
-
+function SkillArchiveContent({ state }: { state: SkillArchiveState }) {
   return (
     <main className="skill-page">
       <PageContainer>
@@ -48,4 +47,23 @@ export function SkillArchive() {
       </PageContainer>
     </main>
   );
+}
+
+export function SkillArchiveLoading() {
+  return <SkillArchiveContent state={{ status: "loading" }} />;
+}
+
+export async function SkillArchive() {
+  const result = await getPublicSkills();
+  const state: SkillArchiveState =
+    result.status === "ready"
+      ? result.skills.length > 0
+        ? { status: "success", records: result.skills }
+        : { status: "empty" }
+      : {
+          status: "error",
+          message: "The skills archive is temporarily unavailable. Please try again later.",
+        };
+
+  return <SkillArchiveContent state={state} />;
 }

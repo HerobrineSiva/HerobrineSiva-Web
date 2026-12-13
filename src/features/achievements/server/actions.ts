@@ -14,6 +14,25 @@ export type AchievementActionState = {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+function logAchievementInsertError(error: {
+  code: string;
+  message: string;
+  details: string;
+  hint: string;
+}) {
+  const constraint = [error.message, error.details, error.hint]
+    .join(" ")
+    .match(/\bconstraint\s+["']?([^"'\s,]+)/i)?.[1] ?? null;
+
+  console.error("[achievements] Failed to insert achievement", {
+    code: error.code,
+    message: error.message,
+    details: error.details,
+    hint: error.hint,
+    constraint,
+  });
+}
+
 async function getAuthorizedClient() {
   await requireAdmin("/admin/achievements");
   return getAdminSupabaseClient();
@@ -175,8 +194,20 @@ export async function saveAchievementAction(
       }
     } else {
       const insert = await clientResult.client.from("achievements").insert(payload).select("id").single();
-      if (insert.error || !insert.data) {
-        return { status: "error", message: "The achievement could not be created. Check for a duplicate slug or database validation error." };
+      if (insert.error) {
+        logAchievementInsertError(insert.error);
+        if (insert.error.code === "23505") {
+          return {
+            status: "error",
+            fieldErrors: { slug: "This slug is already in use. Choose a different slug." },
+            message: "An achievement with this URL slug already exists. Choose a different slug.",
+          };
+        }
+        return { status: "error", message: "The achievement could not be created. Please try again." };
+      }
+      if (!insert.data) {
+        console.error("[achievements] Insert returned no row and no error");
+        return { status: "error", message: "The achievement could not be created. Please try again." };
       }
       achievementId = insert.data.id;
     }
@@ -198,7 +229,8 @@ export async function saveAchievementAction(
     invalidateAchievementPages(previousSlug);
     invalidateAchievementPages(values.slug);
     return { status: "success", message: "Achievement saved." };
-  } catch {
+  } catch (error) {
+    console.error("[achievements] Achievement save request failed unexpectedly", error);
     return { status: "error", message: "The achievement request could not be completed." };
   }
 }

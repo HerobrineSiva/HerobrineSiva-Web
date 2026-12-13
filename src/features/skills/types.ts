@@ -1,9 +1,4 @@
-export type SkillCategory =
-  | "Technical"
-  | "Creative"
-  | "Process"
-  | "Communication"
-  | "Other";
+export type SkillCategory = string;
 
 export type SkillLevel =
   | "Exploring"
@@ -39,7 +34,7 @@ export type SkillPublicationState = "draft" | "published" | "archived";
 export type SkillRelation = {
   id: string;
   label: string;
-  href: string;
+  href?: string;
 };
 
 export type Skill = {
