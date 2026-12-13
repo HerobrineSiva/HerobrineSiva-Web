@@ -7,6 +7,9 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "HEROBRINE — THE LEGACY ARCHIVE",
   description: "THE JOURNEY OF BECOMING LEGENDARY",
+  verification: {
+    google: "knUBhr2l6ij7jQDMqFfdiKh4phKD2hgI35bEDwr9QcY",
+  },
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
