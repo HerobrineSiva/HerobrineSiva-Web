@@ -306,6 +306,23 @@ describe("Visitor page-view ingestion", () => {
     expect(response.cookies.get(VISITOR_SESSION_COOKIE)?.value).toBeTruthy();
   });
 
+  it.each([
+    ["/skills", "Skills", "/skills"],
+    ["/skills/typescript", "Skill details", "/skills/[skill]"],
+    ["/certificates", "Certificates", "/certificates"],
+    [
+      "/certificates/aws-architect",
+      "Certificate details",
+      "/certificates/[certificate]",
+    ],
+  ])("records the public route %s using its safe route value", async (path, title, expectedPath) => {
+    const response = await POST(request({ path, title }));
+
+    expect(response.status).toBe(200);
+    expect(activeState.pageViews[0]?.p_page_path).toBe(expectedPath);
+    expect(activeState.pageViews[0]?.p_page_title).toBe(title);
+  });
+
   it("recognizes a returning browser and reuses an active session", async () => {
     const first = await POST(request({ path: "/", title: "Home" }));
     const visitorCookie = first.cookies.get(VISITOR_ID_COOKIE)?.value;
@@ -425,6 +442,29 @@ describe("Visitor page-view ingestion", () => {
   it("rejects private paths and paths with query parameters", async () => {
     expect((await POST(request({ path: "/admin", title: "Admin" }))).status)
       .toBe(400);
+    expect(
+      (
+        await POST(
+          request({
+            path: "/certificates/private-record/documents",
+            title: "Private document",
+          }),
+        )
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await POST(
+          request({
+            path: "/storage/v1/object/sign/archive-private/certificates/file.pdf",
+            title: "Private storage",
+          }),
+        )
+      ).status,
+    ).toBe(400);
+    expect(
+      (await POST(request({ path: "/visitor/link", title: "Link history" }))).status,
+    ).toBe(400);
     expect(
       (
         await POST(

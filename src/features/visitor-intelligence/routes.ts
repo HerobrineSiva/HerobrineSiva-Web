@@ -6,11 +6,13 @@ export type TrackablePage = {
 const STATIC_PUBLIC_ROUTES: Readonly<Record<string, string>> = {
   "/": "Home",
   "/achievements": "Achievements",
+  "/certificates": "Certificates",
   "/hall-of-fame": "Hall of Fame",
   "/knowledge": "Knowledge",
   "/privacy": "Privacy",
   "/profile": "Profile",
   "/projects": "Projects",
+  "/skills": "Skills",
 };
 
 const DYNAMIC_PUBLIC_ROUTES = [
@@ -18,6 +20,11 @@ const DYNAMIC_PUBLIC_ROUTES = [
     pattern: /^\/achievements\/[a-z0-9][a-z0-9_-]{0,99}$/i,
     path: "/achievements/[achievement]",
     title: "Achievement details",
+  },
+  {
+    pattern: /^\/certificates\/[a-z0-9][a-z0-9_-]{0,99}$/i,
+    path: "/certificates/[certificate]",
+    title: "Certificate details",
   },
   {
     pattern: /^\/knowledge\/[a-z0-9][a-z0-9_-]{0,99}$/i,

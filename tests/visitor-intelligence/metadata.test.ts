@@ -7,10 +7,10 @@ import {
   resolveTrackablePage,
 } from "@/features/visitor-intelligence/server/metadata";
 
-const hardeningSql = readFileSync(
+const trackingRoutesSql = readFileSync(
   path.resolve(
     process.cwd(),
-    "supabase/migrations/20261206122000_visitor_intelligence_security_hardening.sql",
+    "supabase/migrations/20261213123400_visitor_public_routes.sql",
   ),
   "utf8",
 );
@@ -35,12 +35,16 @@ describe("Visitor analytics metadata", () => {
       ["/", "/", "Home"],
       ["/achievements", "/achievements", "Achievements"],
       ["/achievements/", "/achievements", "Achievements"],
+      ["/certificates", "/certificates", "Certificates"],
+      ["/certificates/", "/certificates", "Certificates"],
       ["/hall-of-fame", "/hall-of-fame", "Hall of Fame"],
       ["/knowledge", "/knowledge", "Knowledge"],
       ["/privacy", "/privacy", "Privacy"],
       ["/profile", "/profile", "Profile"],
       ["/projects", "/projects", "Projects"],
       ["/projects/", "/projects", "Projects"],
+      ["/skills", "/skills", "Skills"],
+      ["/skills/", "/skills", "Skills"],
     ] as const;
 
     for (const [input, expectedPath, expectedTitle] of staticCases) {
@@ -53,6 +57,8 @@ describe("Visitor analytics metadata", () => {
     const dynamicCases = [
       ["/achievements/first-award", "/achievements/[achievement]", "Achievement details"],
       ["/achievements/[achievement]", "/achievements/[achievement]", "Achievement details"],
+      ["/certificates/aws-architect", "/certificates/[certificate]", "Certificate details"],
+      ["/certificates/[certificate]", "/certificates/[certificate]", "Certificate details"],
       ["/knowledge/a-note/", "/knowledge/[article]", "Knowledge article"],
       ["/knowledge/[article]", "/knowledge/[article]", "Knowledge article"],
       ["/projects/legacy-archive", "/projects/[project]", "Project details"],
@@ -71,13 +77,13 @@ describe("Visitor analytics metadata", () => {
 
   it("rejects unsafe, private, query-bearing, invalid-slug, and unlisted routes", () => {
     for (const pathInput of [
-      "/skills",
-      "/certificates",
       "/projects/-invalid-leading-hyphen",
       "/projects/alice@example.com",
       "/projects/alice%40example.com",
       "/projects/a/private/segment",
-      "/certificates/eyJhbGciOi",
+      "/certificates/public-record/documents",
+      "/certificates/public-record/storage/document.pdf",
+      "/storage/v1/object/sign/archive-private/certificates/document.pdf",
       "/admin/guestbook",
       "/auth/callback",
       "/api/visitor/page-view",
@@ -93,26 +99,29 @@ describe("Visitor analytics metadata", () => {
     }
   });
 
-  it("keeps TypeScript and SQL safe_visitor_route allowlists consistent", () => {
+  it("keeps TypeScript and SQL route allowlists consistent", () => {
     for (const route of [
       "'/'",
       "'/achievements'",
+      "'/certificates'",
       "'/hall-of-fame'",
       "'/knowledge'",
       "'/privacy'",
       "'/profile'",
       "'/projects'",
+      "'/skills'",
       "'/achievements/[achievement]'",
+      "'/certificates/[certificate]'",
       "'/knowledge/[article]'",
       "'/projects/[project]'",
       "'/skills/[skill]'",
     ]) {
-      expect(hardeningSql).toContain(route);
+      expect(trackingRoutesSql).toContain(route);
     }
-    expect(hardeningSql).toContain("pg_catalog.strpos(p_path, '?') > 0");
-    expect(hardeningSql).toContain("pg_catalog.strpos(p_path, '#') > 0");
-    expect(hardeningSql).toContain("pg_catalog.strpos(p_path, '\\') > 0");
-    expect(hardeningSql).toContain("p_path ~ '[\\x00-\\x1f\\x7f]'");
+    expect(trackingRoutesSql).toContain("pg_catalog.strpos(p_path, '?') > 0");
+    expect(trackingRoutesSql).toContain("pg_catalog.strpos(p_path, '#') > 0");
+    expect(trackingRoutesSql).toContain("pg_catalog.strpos(p_path, '\\') > 0");
+    expect(trackingRoutesSql).toContain("p_path ~ '[\\x00-\\x1f\\x7f]'");
   });
 
   it("uses sanitized predefined titles rather than caller-supplied values", () => {

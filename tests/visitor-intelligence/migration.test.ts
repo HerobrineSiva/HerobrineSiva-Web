@@ -21,6 +21,21 @@ const reliabilitySql = readFileSync(
   .replace(/\s+/g, " ")
   .toLowerCase();
 
+const publicRoutesSql = readFileSync(
+  new URL(
+    "../../supabase/migrations/20261213123400_visitor_public_routes.sql",
+    import.meta.url,
+  ),
+  "utf8",
+)
+  .replace(/\s+/g, " ")
+  .toLowerCase();
+
+const recordPageViewSql =
+  publicRoutesSql.split(
+    "create or replace function public.record_visitor_page_view",
+  )[1] ?? "";
+
 describe("Visitor analytics migration security", () => {
   it("keeps all visitor tables private behind admin RLS", () => {
     for (const table of [
@@ -79,7 +94,50 @@ describe("Visitor analytics migration security", () => {
     );
     expect(reliabilitySql).toContain("delete from public.visitor_page_views");
     expect(reliabilitySql).toContain("when '/projects/[project]' then 'project details'");
-    expect(reliabilitySql).not.toContain("'/certificates/[certificate]'");
+  });
+
+  it("extends both database allowlists for public skills and certificate pages", () => {
+    for (const route of [
+      "'/skills'",
+      "'/skills/[skill]'",
+      "'/certificates'",
+      "'/certificates/[certificate]'",
+    ]) {
+      expect(publicRoutesSql).toContain(route);
+    }
+    expect(publicRoutesSql).toContain(
+      "when '/certificates/[certificate]' then 'certificate details'",
+    );
+    expect(publicRoutesSql).toMatch(
+  /grant execute on function public\.record_visitor_page_view\(\s*uuid,\s*uuid,\s*text,\s*text,\s*uuid\s*\) to service_role/i,
+);
+    expect(publicRoutesSql).toContain(
+      "coalesce(auth.role(), '') <> 'service_role'",
+    );
+    expect(publicRoutesSql).toContain(
+      "^/certificates/[a-z0-9][a-z0-9_-]{0,99}$",
+    );
+    expect(publicRoutesSql).toContain("^/skills/[a-z0-9][a-z0-9_-]{0,99}$");
+
+    for (const route of [
+      "'/achievements'",
+      "'/achievements/[achievement]'",
+      "'/certificates'",
+      "'/certificates/[certificate]'",
+      "'/skills'",
+      "'/skills/[skill]'",
+    ]) {
+      expect(recordPageViewSql).toContain(route);
+    }
+
+    for (const excludedRoute of [
+      "'/admin",
+      "'/auth",
+      "'/visitor/link'",
+      "'/storage/",
+    ]) {
+      expect(recordPageViewSql).not.toContain(excludedRoute);
+    }
   });
 
   it("makes visitor and page-view creation idempotent and blocks withdrawn identities", () => {
