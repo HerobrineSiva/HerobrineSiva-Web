@@ -57,7 +57,7 @@ export async function getOAuthSessionResult(
 
     if (roleError) {
       return {
-        status: "success",
+        status: "authentication-failed",
         reason: "verification-unavailable",
       };
     }
@@ -78,7 +78,7 @@ export async function getOAuthSessionResult(
     return phase === "session"
       ? { status: "session-missing", reason: "session-unavailable" }
       : {
-          status: "success",
+          status: "authentication-failed",
           reason: "verification-unavailable",
         };
   }

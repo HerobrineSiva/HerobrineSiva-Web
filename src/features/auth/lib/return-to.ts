@@ -6,6 +6,21 @@ export type SafeAdminReturnTo = {
   valid: boolean;
 };
 
+export function validateSignInReturnTo(value: unknown): SafeAdminReturnTo {
+  if (value === undefined || value === null || value === "") {
+    return { destination: "/", valid: true };
+  }
+
+  if (value === "/") {
+    return { destination: "/", valid: true };
+  }
+
+  const adminReturnTo = validateAdminReturnTo(value);
+  return adminReturnTo.valid
+    ? adminReturnTo
+    : { destination: "/", valid: false };
+}
+
 export function validateAdminReturnTo(value: unknown): SafeAdminReturnTo {
   if (value === undefined || value === null || value === "") {
     return { destination: ADMIN_ROOT, valid: true };

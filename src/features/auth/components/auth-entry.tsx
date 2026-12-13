@@ -40,8 +40,8 @@ export function AuthEntry({
             <h2 id="auth-panel-title">VERIFY YOUR IDENTITY</h2>
             {invalidReturnTo && (
               <p className="auth-notice" role="alert">
-                That destination was invalid. The protected archive is the only
-                permitted return path.
+                That destination was invalid. You can return to the public
+                Archive or an authorized admin area.
               </p>
             )}
             {notice === "signed-out" && (

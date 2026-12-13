@@ -4,6 +4,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 const collaborators = vi.hoisted(() => ({
   createSupabaseServerClient: vi.fn(),
   getOAuthSessionResult: vi.fn(),
+  redirect: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  redirect: collaborators.redirect,
 }));
 
 vi.mock("@/features/auth/server/supabase-server", () => ({
@@ -17,6 +22,9 @@ vi.mock("@/features/auth/server/oauth-session-result", () => ({
 import AuthResultPage from "@/app/auth/result/page";
 
 beforeEach(() => {
+  collaborators.redirect.mockReset().mockImplementation((destination: string) => {
+    throw new Error(`NEXT_REDIRECT:${destination}`);
+  });
   collaborators.createSupabaseServerClient.mockReset().mockResolvedValue({});
   collaborators.getOAuthSessionResult.mockReset().mockResolvedValue({
     status: "success",
@@ -34,7 +42,6 @@ async function renderResultPage(
 
 describe("authentication result page", () => {
   it.each([
-    ["success", "AUTHENTICATION SUCCESSFUL"],
     ["authentication-failed", "AUTHENTICATION FAILED"],
     ["unauthorized", "ACCESS NOT AUTHORIZED"],
     ["session-missing", "SESSION NOT ESTABLISHED"],
@@ -45,28 +52,32 @@ describe("authentication result page", () => {
     expect(markup).toContain("Retry Sign In");
     expect(markup).toContain("Return Home");
     expect(markup).toContain("<form");
-    if (status === "success") {
-      expect(markup).toContain(
-        'href="/auth/sign-in?returnTo=%2Fadmin"',
-      );
-      expect(markup).toContain("Continue to Archive");
-    }
     expect(markup).toContain('href="/"');
   });
 
-  it("rechecks a successful callback against the session on the result request", async () => {
-    collaborators.getOAuthSessionResult.mockResolvedValueOnce({
-      status: "session-missing",
-      reason: "session-unavailable",
-    });
+  it("redirects verified success instead of rendering a result screen", async () => {
+    await expect(renderResultPage({ status: "success" })).rejects.toThrow(
+      "NEXT_REDIRECT:/",
+    );
 
-    const markup = await renderResultPage({ status: "success" });
-
-    expect(markup).toContain("SESSION NOT ESTABLISHED");
     expect(collaborators.createSupabaseServerClient).toHaveBeenCalled();
     expect(collaborators.getOAuthSessionResult).toHaveBeenCalledWith(
       {},
     );
+    expect(collaborators.redirect).toHaveBeenCalledWith("/");
+  });
+
+  it.each([
+    ["authentication-failed", "AUTHENTICATION FAILED"],
+    ["unauthorized", "ACCESS NOT AUTHORIZED"],
+    ["session-missing", "SESSION NOT ESTABLISHED"],
+  ])("keeps %s on the failure result screen", async (status, heading) => {
+    const markup = await renderResultPage({ status });
+
+    expect(markup).toContain(heading);
+    expect(markup).toContain("Retry Sign In");
+    expect(markup).not.toContain("Continue to Archive");
+    expect(collaborators.getOAuthSessionResult).not.toHaveBeenCalled();
   });
 
   it("does not render unrecognized error details from query parameters", async () => {

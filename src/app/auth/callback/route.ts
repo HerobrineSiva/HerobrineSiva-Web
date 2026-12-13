@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/features/auth/server/supabase-server";
-import { validateAdminReturnTo } from "@/features/auth/lib/return-to";
+import { validateSignInReturnTo } from "@/features/auth/lib/return-to";
 import { resolvePublicAppOrigin } from "@/features/auth/lib/public-origin";
 import {
   getOAuthSessionResult,
@@ -41,12 +41,12 @@ export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get("code");
   const returnTo = requestUrl.searchParams.get("returnTo");
-  const validated = validateAdminReturnTo(returnTo);
+  const validated = validateSignInReturnTo(returnTo);
   const destination = validated.valid
     ? validated.destination
     : returnTo === "/visitor/link"
       ? "/visitor/link"
-      : "/admin";
+      : "/";
   const isVisitorLinkReturn = destination === "/visitor/link";
   const requestId = getRequestId(request);
   const oauthError =
@@ -137,6 +137,10 @@ export async function GET(request: Request) {
         : NextResponse.redirect(
             new URL("/visitor/link?notice=oauth-error", appOrigin),
           );
+    }
+
+    if (result.status === "success") {
+      return NextResponse.redirect(new URL(destination, appOrigin));
     }
 
     return redirectToAuthResult(

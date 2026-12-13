@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { validateAdminReturnTo } from "@/features/auth/lib/return-to";
+import { validateSignInReturnTo } from "@/features/auth/lib/return-to";
 import { validateCredentials, validateMfaCode } from "@/features/auth/lib/validation";
 import { getAuthProvider, getAuthState } from "@/features/auth/server/provider";
 import type { AuthMfaState, AuthSignInState } from "@/features/auth/types";
@@ -19,7 +19,7 @@ function isRedirectError(error: unknown): boolean {
 }
 
 export async function continueWithGoogleAction(formData: FormData) {
-  const returnTo = validateAdminReturnTo(formData.get("returnTo"));
+  const returnTo = validateSignInReturnTo(formData.get("returnTo"));
   if (!returnTo.valid) {
     redirect("/auth/sign-in?notice=error");
   }
@@ -53,7 +53,7 @@ export async function verifyMfaAction(
   formData: FormData,
 ): Promise<AuthMfaState> {
   const validation = validateMfaCode(formData.get("code"));
-  const returnTo = validateAdminReturnTo(formData.get("returnTo"));
+  const returnTo = validateSignInReturnTo(formData.get("returnTo"));
 
   if (!returnTo.valid) {
     return {
@@ -123,7 +123,7 @@ export async function signInAction(
     return { status: "invalid", fieldErrors: validation.errors };
   }
 
-  const returnTo = validateAdminReturnTo(formData.get("returnTo"));
+  const returnTo = validateSignInReturnTo(formData.get("returnTo"));
   if (!returnTo.valid) {
     return {
       status: "invalid",

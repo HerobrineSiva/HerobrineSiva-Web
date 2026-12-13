@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { PageContainer } from "@/components/site-shell/page-container";
-import { validateAdminReturnTo } from "@/features/auth/lib/return-to";
+import { validateSignInReturnTo } from "@/features/auth/lib/return-to";
 import { signOutAction } from "@/features/auth/server/actions";
 import { createSupabaseServerClient } from "@/features/auth/server/supabase-server";
 import {
@@ -18,15 +19,12 @@ type AuthResultPageProps = {
   }>;
 };
 
+type AuthFailureStatus = Exclude<OAuthResultStatus, "success">;
+
 const RESULT_COPY: Record<
-  OAuthResultStatus,
+  AuthFailureStatus,
   { heading: string; explanation: string }
 > = {
-  success: {
-    heading: "AUTHENTICATION SUCCESSFUL",
-    explanation:
-      "Google sign-in is complete and your Supabase session is active. Continue to sign in to the archive; owner and administrator accounts may still need to complete MFA.",
-  },
   "authentication-failed": {
     heading: "AUTHENTICATION FAILED",
     explanation:
@@ -83,7 +81,7 @@ export default async function AuthResultPage({
   let status: OAuthResultStatus = isAuthResultStatus(statusValue)
     ? statusValue
     : "authentication-failed";
-  const returnTo = validateAdminReturnTo(firstString(query.returnTo));
+  const returnTo = validateSignInReturnTo(firstString(query.returnTo));
   let reason = firstString(query.reason);
   if (status === "success") {
     try {
@@ -97,6 +95,9 @@ export default async function AuthResultPage({
       status = "session-missing";
       reason = "session-unavailable";
     }
+  }
+  if (status === "success") {
+    redirect(returnTo.destination);
   }
   const copy = RESULT_COPY[status];
   const safeReason = reason ? SAFE_REASONS[reason] : undefined;
@@ -129,14 +130,6 @@ export default async function AuthResultPage({
             </p>
           )}
           <div className="auth-result__actions">
-            {status === "success" && (
-              <Link
-                className="auth-submit auth-submit--google"
-                href={`/auth/sign-in?returnTo=${encodeURIComponent(returnTo.destination)}`}
-              >
-                Continue to Archive
-              </Link>
-            )}
             <form action={signOutAction}>
               <button className="auth-submit auth-submit--google" type="submit">
                 Retry Sign In

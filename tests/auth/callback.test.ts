@@ -58,7 +58,20 @@ afterEach(() => {
 });
 
 describe("OAuth callback redirects", () => {
-  it("reports a verified session at the allowlisted callback origin", async () => {
+  it("defaults successful normal sign-in to the public Archive", async () => {
+    const request = new Request(
+      "http://localhost:3000/auth/callback?code=test-code&appOrigin=http%3A%2F%2Flocalhost%3A3000",
+    );
+
+    const response = await GET(request);
+    const location = new URL(response.headers.get("location") ?? "");
+
+    expect(location.pathname).toBe("/");
+    expect(location.pathname).not.toBe("/admin");
+    expect(location.pathname).not.toBe("/auth/result");
+  });
+
+  it("redirects verified authentication directly to the intended destination", async () => {
     const request = new Request(
       "http://0.0.0.0:3000/auth/callback?code=test-code&returnTo=%2Fadmin&appOrigin=http%3A%2F%2F172.16.100.64%3A3000",
     );
@@ -69,9 +82,8 @@ describe("OAuth callback redirects", () => {
     expect(response.status).toBe(307);
     const result = new URL(location ?? "");
     expect(result.origin).toBe("http://172.16.100.64:3000");
-    expect(result.pathname).toBe("/auth/result");
-    expect(result.searchParams.get("status")).toBe("success");
-    expect(result.searchParams.get("returnTo")).toBe("/admin");
+    expect(result.pathname).toBe("/admin");
+    expect(result.pathname).not.toBe("/auth/result");
     expect(location).not.toContain("0.0.0.0");
   });
 
@@ -140,7 +152,7 @@ describe("OAuth callback redirects", () => {
     expect(location.searchParams.get("status")).toBe("unauthorized");
   });
 
-  it("keeps a valid session successful when role verification is unavailable", async () => {
+  it("does not grant access when role verification is unavailable", async () => {
     collaborators.maybeSingle.mockResolvedValueOnce({
       data: null,
       error: new Error("database details must not be exposed"),
@@ -152,7 +164,10 @@ describe("OAuth callback redirects", () => {
     const response = await GET(request);
     const location = new URL(response.headers.get("location") ?? "");
 
-    expect(location.searchParams.get("status")).toBe("success");
+    expect(location.pathname).toBe("/auth/result");
+    expect(location.searchParams.get("status")).toBe(
+      "authentication-failed",
+    );
     expect(location.searchParams.get("reason")).toBe(
       "verification-unavailable",
     );

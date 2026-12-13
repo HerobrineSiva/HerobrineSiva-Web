@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AccessDenied } from "@/features/auth/components/access-denied";
 import { MfaChallenge } from "@/features/auth/components/mfa-challenge";
-import { validateAdminReturnTo } from "@/features/auth/lib/return-to";
+import { validateSignInReturnTo } from "@/features/auth/lib/return-to";
 import { getAuthProvider, getAuthState } from "@/features/auth/server/provider";
 
 type MfaPageProps = {
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 export default async function MfaPage({ searchParams }: MfaPageProps) {
   const query = await searchParams;
-  const returnTo = validateAdminReturnTo(query.returnTo);
+  const returnTo = validateSignInReturnTo(query.returnTo);
   const state = await getAuthState();
   const provider = getAuthProvider();
 

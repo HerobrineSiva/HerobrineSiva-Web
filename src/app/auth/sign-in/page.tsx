@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AccessDenied } from "@/features/auth/components/access-denied";
 import { AuthEntry } from "@/features/auth/components/auth-entry";
-import { validateAdminReturnTo } from "@/features/auth/lib/return-to";
+import { validateSignInReturnTo } from "@/features/auth/lib/return-to";
 import { getAuthState } from "@/features/auth/server/provider";
 
 type SignInPageProps = {
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 export default async function SignInPage({ searchParams }: SignInPageProps) {
   const query = await searchParams;
-  const returnTo = validateAdminReturnTo(query.returnTo);
+  const returnTo = validateSignInReturnTo(query.returnTo);
   const state = await getAuthState();
 
   if (state.status === "mfa_required") {

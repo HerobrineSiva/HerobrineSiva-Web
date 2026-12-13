@@ -168,7 +168,7 @@ const realAuthProvider: AuthProvider = {
       throw new Error("Google OAuth is not configured for this environment.");
     }
 
-    const validatedReturnTo = returnTo?.startsWith("/") ? returnTo : "/admin";
+    const validatedReturnTo = returnTo?.startsWith("/") ? returnTo : "/";
     const redirectTo = createOAuthCallbackUrl(
       validatedReturnTo,
       requestedOrigin,
