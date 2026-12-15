@@ -64,12 +64,6 @@ export const metadata: Metadata = {
     description:
       "The official personal website of Sivasakthi Rajan S, known online as HerobrineSiva.",
   },
-  twitter: {
-    card: "summary",
-    title: "HerobrineSiva | Sivasakthi Rajan S",
-    description:
-      "The official personal website of Sivasakthi Rajan S, known online as HerobrineSiva.",
-  },
   verification: {
     google: "knUBhr2l6ij7jQDMqFfdiKh4phKD2hgI35bEDwr9QcY",
   },
