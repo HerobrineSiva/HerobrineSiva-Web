@@ -24,6 +24,7 @@ export function HallOfFameFeed({
     initialResult.status === "ready" && initialResult.hasMore,
   );
   const [loadError, setLoadError] = useState("");
+  const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   if (initialResult.status !== "ready") {
@@ -62,7 +63,16 @@ export function HallOfFameFeed({
       {posts.length > 0 ? (
         <div className="hall-of-fame-feed__posts">
           {posts.map((post) => (
-            <HallOfFamePostCard key={post.id} post={post} />
+            <HallOfFamePostCard
+              key={post.id}
+              post={post}
+              expanded={expandedPostId === post.id}
+              onToggle={() =>
+                setExpandedPostId((current) =>
+                  current === post.id ? null : post.id,
+                )
+              }
+            />
           ))}
         </div>
       ) : (
