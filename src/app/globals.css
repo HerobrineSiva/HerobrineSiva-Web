@@ -5833,6 +5833,46 @@ body {
 	white-space: pre-wrap;
 }
 
+.hall-of-fame-card:not(.is-expanded) .hall-of-fame-card__header .page-eyebrow,
+.hall-of-fame-card:not(.is-expanded) .hall-of-fame-card__header time {
+	display: none;
+}
+
+.hall-of-fame-card:not(.is-expanded) .hall-of-fame-gallery__image:not(:first-child) {
+	display: none;
+}
+
+.hall-of-fame-card__expandable {
+	display: grid;
+	grid-template-rows: 0fr;
+	transition: grid-template-rows 280ms ease;
+}
+
+.hall-of-fame-card.is-expanded .hall-of-fame-card__expandable {
+	grid-template-rows: 1fr;
+}
+
+.hall-of-fame-card__expandable-inner {
+	min-height: 0;
+	overflow: hidden;
+}
+
+.hall-of-fame-card__footer {
+	display: flex;
+	justify-content: flex-start;
+	padding: 0.65rem clamp(1.2rem, 5vw, 3rem);
+	border-top: 1px solid var(--archive-line);
+}
+
+.hall-of-fame-card__footer .hall-of-fame-text-button {
+	color: var(--archive-gold);
+}
+
+.hall-of-fame-card__footer .hall-of-fame-text-button:focus-visible {
+	outline: 2px solid var(--archive-gold);
+	outline-offset: 3px;
+}
+
 .hall-of-fame-card__footer {
 	display: flex;
 	flex-wrap: wrap;
@@ -6123,6 +6163,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
 	.hall-of-fame-loading span {
 		animation: none;
+	}
+
+	.hall-of-fame-card__expandable {
+		transition: none;
 	}
 }
 
