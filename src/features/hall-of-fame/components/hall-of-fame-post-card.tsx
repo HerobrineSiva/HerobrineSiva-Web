@@ -14,22 +14,6 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
-"use client";
-
-import Image, { type ImageLoaderProps } from "next/image";
-import type { HallOfFamePost } from "@/features/hall-of-fame/types";
-
-function originalImageLoader({ src }: ImageLoaderProps) {
-  return src;
-}
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("en", {
-    dateStyle: "long",
-    timeZone: "UTC",
-  }).format(new Date(value));
-}
-
 export function HallOfFamePostCard({
   post,
   expanded,
