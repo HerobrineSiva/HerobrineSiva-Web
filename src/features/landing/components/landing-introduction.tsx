@@ -19,12 +19,6 @@ export function LandingIntroduction() {
             </h2>
           </header>
           <div className="landing-introduction__copy">
-            <p className="landing-section__lead">
-              I’m Sivasakthi Rajan S, a first-year B.E. Computer Science and
-              Engineering student at Rajalakshmi Engineering College, Chennai.
-              HerobrineSiva is my personal online username and digital identity,
-              which I own, manage, and operate.
-            </p>
             <p>
               This archive is my official personal website, documenting the
               projects I build, the skills I develop, and the knowledge I
