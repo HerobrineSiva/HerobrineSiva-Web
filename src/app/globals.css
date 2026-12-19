@@ -6251,3 +6251,87 @@ body {
 		min-width: 0;
 	}
 }
+
+
+/* Public profile: restore a compact, true mobile layout on Android and other phones. */
+@media (max-width: 760px) {
+	.profile-page {
+		padding-block: 2.25rem 1.75rem;
+	}
+
+	.profile-sections-flow {
+		grid-template-columns: minmax(0, 1fr);
+		row-gap: clamp(1.75rem, 6vw, 2.5rem);
+	}
+
+	.profile-flow-slot {
+		min-width: 0;
+		max-width: 100%;
+	}
+
+	.profile-hero {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.15rem;
+		padding-bottom: 1.75rem;
+	}
+
+	.profile-hero__copy {
+		min-width: 0;
+	}
+
+	.profile-hero__title {
+		max-width: 100%;
+		font-size: clamp(2rem, 8.5vw, 2.65rem);
+		line-height: 1.08;
+		letter-spacing: -0.025em;
+		overflow-wrap: anywhere;
+	}
+
+	.profile-hero__statement {
+		margin-top: 0.8rem;
+		font-size: 0.9rem;
+		line-height: 1.6;
+	}
+
+	.profile-hero__avatar-frame,
+	.profile-hero__sigil {
+		width: min(var(--profile-avatar-size, 10rem), 8.5rem);
+	}
+
+	.profile-section__title {
+		font-size: clamp(1.2rem, 5vw, 1.45rem);
+	}
+
+	.profile-overview__fields {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.25rem;
+	}
+
+	.profile-identity__list > div,
+	.profile-skills__row {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.3rem;
+	}
+
+	.profile-social-links__grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (max-width: 400px) {
+	.profile-page {
+		padding-block: 1.75rem 1.5rem;
+	}
+
+	.profile-hero__title {
+		font-size: clamp(1.85rem, 8vw, 2.2rem);
+	}
+
+	.profile-hero__statement {
+		font-size: 0.86rem;
+	}
+
+	.profile-social-links__card {
+		min-width: 0;
+	}
+}
