@@ -5029,6 +5029,53 @@ body {
 	gap: 0.25rem;
 }
 
+.identity-studio__visibility-toggle {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.identity-studio__visibility-toggle input {
+	position: relative;
+	width: 2.6rem;
+	height: 1.4rem;
+	margin: 0;
+	appearance: none;
+	border: 1px solid var(--archive-line);
+	border-radius: 999px;
+	background: var(--archive-surface);
+	cursor: pointer;
+	transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.identity-studio__visibility-toggle input::before {
+	position: absolute;
+	top: 0.15rem;
+	left: 0.15rem;
+	width: 0.95rem;
+	height: 0.95rem;
+	border-radius: 50%;
+	background: var(--archive-muted);
+	content: "";
+	transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.identity-studio__visibility-toggle input:checked {
+	border-color: var(--archive-gold);
+	background: rgb(181 155 98 / 28%);
+}
+
+.identity-studio__visibility-toggle input:checked::before {
+	background: var(--archive-gold);
+	transform: translateX(1.2rem);
+}
+
+.identity-studio__visibility-toggle input:focus-visible {
+	outline: 2px solid var(--archive-gold);
+	outline-offset: 3px;
+}
+
 .identity-studio__preview-pane {
 	position: sticky;
 	top: 1.25rem;

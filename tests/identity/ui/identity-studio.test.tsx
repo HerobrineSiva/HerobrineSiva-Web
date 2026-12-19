@@ -140,6 +140,139 @@ describe("IdentityStudio UI", () => {
     expect(canvas?.getAttribute("data-viewport")).toBe("mobile");
   });
 
+  it("toggles section visibility in the preview and includes the setting in saved and published drafts", async () => {
+    render(<IdentityStudio data={makeReadyData()} />);
+    const preview = screen.getByLabelText("Live public profile preview");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Layout" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Social Links Visible/ }),
+    );
+
+    const visibilitySwitch = screen.getByRole("switch", {
+      name: "Show Social Links section on desktop",
+    });
+    expect(visibilitySwitch).toBeChecked();
+    fireEvent.click(visibilitySwitch);
+
+    expect(visibilitySwitch).not.toBeChecked();
+    expect(
+      within(preview).queryByRole("link", { name: "Click here ↗" }),
+    ).not.toBeInTheDocument();
+
+    collaborators.saveIdentityDraftAction.mockImplementationOnce(
+      async (config) => ({
+        status: "success",
+        message: "Draft saved.",
+        draftVersion: 2,
+        config,
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() => {
+      expect(collaborators.saveIdentityDraftAction).toHaveBeenCalledTimes(1);
+    });
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Publish to /profile" }),
+      ).toBeEnabled();
+    });
+    expect(
+      collaborators.saveIdentityDraftAction.mock.calls[0]?.[0].layout.desktop.sections.find(
+        (section: { id: string }) => section.id === "socials",
+      )?.visible,
+    ).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Publish to /profile" }));
+    fireEvent.change(screen.getByLabelText("Authenticator code"), {
+      target: { value: "123456" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm operation" }));
+
+    await waitFor(() => {
+      expect(collaborators.publishIdentityStudioAction).toHaveBeenCalledWith(
+        "123456",
+        expect.objectContaining({
+          layout: expect.objectContaining({
+            desktop: expect.objectContaining({
+              sections: expect.arrayContaining([
+                expect.objectContaining({ id: "socials", visible: false }),
+              ]),
+            }),
+          }),
+        }),
+        expect.any(Number),
+      );
+    });
+  });
+
+  it("reports rejected saves without losing the editor changes and preserves edits made during a save", async () => {
+    render(<IdentityStudio data={makeReadyData()} />);
+    const displayName = screen.getByLabelText("Display name");
+    fireEvent.change(displayName, { target: { value: "Unsaved identity" } });
+
+    collaborators.saveIdentityDraftAction.mockRejectedValueOnce(
+      new Error("network unavailable"),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Draft could not be saved",
+    );
+    expect(displayName).toHaveValue("Unsaved identity");
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Save draft" })).toBeEnabled();
+    });
+
+    let finishSave!: (result: {
+      status: "success";
+      message: string;
+      draftVersion: number;
+      config: ReturnType<typeof createDefaultProfileStudioConfig>;
+    }) => void;
+    collaborators.saveIdentityDraftAction.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishSave = resolve;
+        }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    fireEvent.change(displayName, { target: { value: "Later editor change" } });
+    const savedConfig = createDefaultProfileStudioConfig();
+    savedConfig.identity.displayName = "Unsaved identity";
+    finishSave({
+      status: "success",
+      message: "Draft saved.",
+      draftVersion: 2,
+      config: savedConfig,
+    });
+
+    await waitFor(() => {
+      expect(displayName).toHaveValue("Later editor change");
+    });
+    expect(screen.getByText("Unsaved editor edits")).toBeInTheDocument();
+  });
+
+  it("does not report publication success when the publish request rejects", async () => {
+    collaborators.publishIdentityStudioAction.mockRejectedValueOnce(
+      new Error("database unavailable"),
+    );
+    render(<IdentityStudio data={makeReadyData()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Publish to /profile" }));
+    fireEvent.change(screen.getByLabelText("Authenticator code"), {
+      target: { value: "123456" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm operation" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Publication could not be completed",
+    );
+    expect(
+      screen.queryByText("Profile changes published to /profile."),
+    ).not.toBeInTheDocument();
+  });
+
   it("supports typography, appearance, drag/keyboard layout reordering, undo/redo, draft save, and fresh MFA publish", async () => {
     render(<IdentityStudio data={makeReadyData()} />);
     const preview = screen.getByLabelText("Live public profile preview");
@@ -221,9 +354,20 @@ describe("IdentityStudio UI", () => {
     });
     fireEvent.change(fileInput, { target: { files: [pngFile] } });
 
+    collaborators.uploadProfileAvatarAction.mockRejectedValueOnce(
+      new Error("storage unavailable"),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Upload private draft" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "image upload request failed",
+    );
+    expect(
+      screen.getByRole("button", { name: "Upload private draft" }),
+    ).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: "Upload private draft" }));
     await waitFor(() => {
-      expect(collaborators.uploadProfileAvatarAction).toHaveBeenCalledTimes(1);
+      expect(collaborators.uploadProfileAvatarAction).toHaveBeenCalledTimes(2);
     });
     await waitFor(() => {
       expect(within(preview).getByRole("img")).toHaveAttribute(

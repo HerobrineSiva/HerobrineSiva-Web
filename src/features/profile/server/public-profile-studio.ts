@@ -30,19 +30,12 @@ type PublicStudioRpcRow = {
 
 /**
  * Loads the published Identity Studio profile configuration and signed public avatar URL.
- * Falls back safely to the legacy public `profiles` row + default studio config if the
- * Identity Studio migration is not installed yet or no published config exists yet.
+ * The legacy profile fallback is used only when the Identity Studio RPC is not installed.
  */
 export async function getPublicProfileStudio(): Promise<PublicProfileStudioResult> {
   const database = getPublicSupabaseClient();
   if (database.status !== "available") {
-    return {
-      status: "ready",
-      profileId: null,
-      config: createDefaultProfileStudioConfig(),
-      avatarUrl: null,
-      publishedVersion: 0,
-    };
+    return { status: database.status };
   }
 
   const rpcResult = await database.client.rpc("get_public_profile_studio");
@@ -98,6 +91,10 @@ export async function getPublicProfileStudio(): Promise<PublicProfileStudioResul
     };
   }
 
+  if (rpcResult.error.code !== "PGRST202") {
+    return { status: "error" };
+  }
+
   // Backward-compatible fallback when migration 20261205000000_identity_studio.sql
   // has not been applied yet: read the existing public.profiles row if present.
   const profileResult = await database.client
@@ -108,7 +105,10 @@ export async function getPublicProfileStudio(): Promise<PublicProfileStudioResul
     .eq("publication_state", "published")
     .maybeSingle();
 
-  if (profileResult.error || !profileResult.data) {
+  if (profileResult.error) {
+    return { status: "error" };
+  }
+  if (!profileResult.data) {
     return {
       status: "ready",
       profileId: null,
