@@ -7,6 +7,7 @@ import {
   createDefaultProfileStudioConfig,
   type ProfileStudioConfig,
 } from "@/features/identity/config";
+import { AVATAR_MAX_FILE_SIZE } from "@/features/identity/constants";
 import type { AvatarMediaPreview } from "@/features/identity/server/admin-repository";
 import {
   parseProfileStudioConfig,
@@ -22,7 +23,6 @@ import {
   uploadMedia,
 } from "@/services/storage/server";
 
-export const AVATAR_MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MiB
 const ALLOWED_AVATAR_MIME_TYPES = new Set([
   "image/jpeg",
   "image/png",
