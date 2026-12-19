@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createDefaultProfileStudioConfig } from "@/features/identity/config";
+import { AVATAR_MAX_FILE_SIZE } from "@/features/identity/constants";
 
 const collaborators = vi.hoisted(() => ({
   requireAdmin: vi.fn(),
@@ -295,6 +296,21 @@ describe("Identity Studio server actions", () => {
       status: "available",
       client: mock.client,
     });
+
+    expect(AVATAR_MAX_FILE_SIZE).toBe(5 * 1024 * 1024);
+    const oversizedForm = new FormData();
+    oversizedForm.set(
+      "file",
+      new File(
+        [new Uint8Array(AVATAR_MAX_FILE_SIZE + 1)],
+        "oversized.png",
+        { type: "image/png" },
+      ),
+    );
+    oversizedForm.set("expected_draft_version", "2");
+    const oversizedResult = await uploadProfileAvatarAction(oversizedForm);
+    expect(oversizedResult).toMatchObject({ status: "invalid" });
+    expect(collaborators.uploadMedia).not.toHaveBeenCalled();
 
     const pdfForm = new FormData();
     pdfForm.set("file", new File([pdfBuffer()], "doc.pdf", { type: "application/pdf" }));

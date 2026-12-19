@@ -8,6 +8,7 @@ import {
   type ProfileAppearanceSettings,
   type ProfileIdentityContent,
 } from "@/features/identity/config";
+import { AVATAR_MAX_FILE_SIZE } from "@/features/identity/constants";
 import type { AvatarMediaPreview } from "@/features/identity/server/admin-repository";
 
 type AvatarCropUploaderProps = {
@@ -22,7 +23,6 @@ type AvatarCropUploaderProps = {
   onRemoveDraftAvatar: () => Promise<void>;
 };
 
-const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 async function optimizeAvatarFile(
@@ -64,7 +64,7 @@ async function optimizeAvatarFile(
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, preferredType, 0.9),
     );
-    if (!blob || blob.size === 0 || blob.size > MAX_BYTES) {
+    if (!blob || blob.size === 0 || blob.size > AVATAR_MAX_FILE_SIZE) {
       return file;
     }
 
@@ -102,7 +102,7 @@ export function AvatarCropUploader({
       setLocalError("Only JPEG, PNG, and WebP images are supported.");
       return;
     }
-    if (file.size === 0 || file.size > MAX_BYTES) {
+    if (file.size === 0 || file.size > AVATAR_MAX_FILE_SIZE) {
       setLocalError("Profile pictures must be between 1 byte and 5 MiB.");
       return;
     }
