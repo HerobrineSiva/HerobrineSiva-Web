@@ -6335,3 +6335,24 @@ body {
 		min-width: 0;
 	}
 }
+
+/* Keep the profile identity wordmark on one line on narrow phones. */
+@media (max-width: 760px) {
+	.profile-hero__title {
+		width: 100%;
+		max-width: 100%;
+		font-size: clamp(1.55rem, 7vw, 2rem);
+		line-height: 1.12;
+		letter-spacing: -0.035em;
+		white-space: nowrap;
+		overflow-wrap: normal;
+		word-break: normal;
+	}
+}
+
+@media (max-width: 360px) {
+	.profile-hero__title {
+		font-size: clamp(1.4rem, 6.6vw, 1.65rem);
+		letter-spacing: -0.04em;
+	}
+}
