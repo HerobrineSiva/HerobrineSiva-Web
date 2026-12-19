@@ -18,7 +18,7 @@ type AvatarCropUploaderProps = {
   busy: boolean;
   onUpdateIdentity: (patch: Partial<ProfileIdentityContent>) => void;
   onUpdateAppearance: (patch: Partial<ProfileAppearanceSettings>) => void;
-  onUploadFile: (file: File, altText: string) => Promise<void>;
+  onUploadFile: (file: File, altText: string) => Promise<boolean>;
   onRemoveDraftAvatar: () => Promise<void>;
 };
 
@@ -125,7 +125,8 @@ export function AvatarCropUploader({
         identity.avatarCrop.focalY,
         identity.avatarCrop.zoom,
       );
-      await onUploadFile(optimized, identity.avatarAltText);
+      const uploaded = await onUploadFile(optimized, identity.avatarAltText);
+      if (!uploaded) return;
       if (localPreviewUrl) {
         URL.revokeObjectURL(localPreviewUrl);
       }
