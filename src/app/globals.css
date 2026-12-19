@@ -4686,6 +4686,7 @@ body {
 	order: var(--section-order-mobile, 1);
 	grid-column: 1 / -1;
 	text-align: var(--section-align-mobile, left);
+	container-type: inline-size;
 }
 
 .profile-studio-canvas--mobile .profile-hero {
@@ -4695,7 +4696,10 @@ body {
 }
 
 .profile-studio-canvas--mobile .profile-hero__title {
-	font-size: clamp(2.1rem, 9vw, 3rem);
+	font-size: clamp(1rem, 7cqi, 2rem);
+	white-space: nowrap;
+	overflow-wrap: normal;
+	word-break: normal;
 }
 
 .profile-studio-canvas--mobile .profile-overview__fields {
@@ -6266,7 +6270,7 @@ body {
 
 	.profile-flow-slot {
 		min-width: 0;
-		max-width: 100%;
+		container-type: inline-size;
 	}
 
 	.profile-hero {
@@ -6279,12 +6283,15 @@ body {
 		min-width: 0;
 	}
 
-	.profile-hero__title {
+	.profile-studio-canvas .profile-hero__title {
+		width: 100%;
 		max-width: 100%;
-		font-size: clamp(2rem, 8.5vw, 2.65rem);
+		font-size: clamp(1rem, 7cqi, 2rem);
 		line-height: 1.08;
-		letter-spacing: -0.025em;
-		overflow-wrap: anywhere;
+		letter-spacing: -0.035em;
+		white-space: nowrap;
+		overflow-wrap: normal;
+		word-break: normal;
 	}
 
 	.profile-hero__statement {
@@ -6321,10 +6328,6 @@ body {
 @media (max-width: 400px) {
 	.profile-page {
 		padding-block: 1.75rem 1.5rem;
-	}
-
-	.profile-hero__title {
-		font-size: clamp(1.85rem, 8vw, 2.2rem);
 	}
 
 	.profile-hero__statement {
