@@ -589,7 +589,7 @@ function ReadyIdentityStudio({ data }: { data: IdentityStudioReadyData }) {
           </nav>
 
           {activeTab === "identity" && (
-            <div className="identity-studio__panel-group">
+            <div className="identity-studio__panel-group" key={activeTab}>
               <div className="identity-studio__subcard archive-surface">
                 <h3>Identity details</h3>
                 <p className="achievement-admin-hint">
@@ -727,7 +727,7 @@ function ReadyIdentityStudio({ data }: { data: IdentityStudioReadyData }) {
           )}
 
           {activeTab === "typography" && (
-            <div className="identity-studio__panel-group">
+            <div className="identity-studio__panel-group" key={activeTab}>
               <div className="identity-studio__subcard archive-surface">
                 <h3>Typography &amp; color tokens</h3>
                 <div className="identity-studio__field-grid">
@@ -884,7 +884,7 @@ function ReadyIdentityStudio({ data }: { data: IdentityStudioReadyData }) {
           )}
 
           {activeTab === "appearance" && (
-            <div className="identity-studio__panel-group">
+            <div className="identity-studio__panel-group" key={activeTab}>
               <div className="identity-studio__subcard archive-surface">
                 <h3>Background, surfaces &amp; framing</h3>
                 <div className="identity-studio__field-grid">
