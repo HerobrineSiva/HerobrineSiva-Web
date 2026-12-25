@@ -139,6 +139,20 @@
   line-height: 1.15;
 }
 
+.menuShimmer {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.menuShimmer :global(.shimmer-reveal__content) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .categories,
 .links {
   display: grid;
@@ -146,7 +160,11 @@
 }
 
 .categories {
+  flex: 1 1 auto;
+  min-height: 0;
   align-content: start;
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .links {
@@ -154,6 +172,7 @@
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  touch-action: pan-y;
 }
 
 .category,

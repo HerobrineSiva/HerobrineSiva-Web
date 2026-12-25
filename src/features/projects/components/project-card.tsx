@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ShimmerReveal } from "@/components/ui/shimmer-reveal";
 import { ProjectVisual } from "@/features/projects/components/project-visual";
 import type { Project } from "@/features/projects/types";
 
@@ -8,11 +9,12 @@ type ProjectCardProps = {
 
 export function ProjectCard({ project }: ProjectCardProps) {
   return (
-    <article
-      className={`project-card archive-surface${project.featured ? " project-card--featured" : ""}`}
-      aria-labelledby={`project-${project.slug}-title`}
-    >
-      <ProjectVisual project={project} />
+    <ShimmerReveal revealKey={project.slug}>
+      <article
+        className={`project-card archive-surface${project.featured ? " project-card--featured" : ""}`}
+        aria-labelledby={`project-${project.slug}-title`}
+      >
+        <ProjectVisual project={project} />
       <div className="project-card__content">
         <div className="project-card__meta-line">
           {project.featured && (
@@ -68,6 +70,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
           )}
         </div>
       </div>
-    </article>
+      </article>
+    </ShimmerReveal>
   );
 }

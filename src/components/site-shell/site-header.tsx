@@ -13,6 +13,7 @@ import {
   archiveSections,
 } from "@/lib/archive-navigation";
 import { PageContainer } from "./page-container";
+import { ShimmerReveal } from "@/components/ui/shimmer-reveal";
 import styles from "./site-header.module.css";
 
 export type OwnerNavigationState =
@@ -303,95 +304,101 @@ export function SiteHeader({
               </button>
             </div>
 
-            <h2 id="navigation-panel-title" className={styles.title}>
-              {activeCategory?.label ??
-                (ownerAccessVerified ? "Navigation" : "Public Archive")}
-            </h2>
+            <ShimmerReveal
+              active={menuOpen}
+              className={styles.menuShimmer}
+              revealKey={`${menuOpen}-${activeCategory?.id ?? "categories"}`}
+            >
+              <h2 id="navigation-panel-title" className={styles.title}>
+                {activeCategory?.label ??
+                  (ownerAccessVerified ? "Navigation" : "Public Archive")}
+              </h2>
 
-            {activeCategory ? (
-              <nav
-                id="navigation-submenu"
-                aria-label={`${activeCategory.label} navigation`}
-                className={styles.links}
-              >
-                {activeCategory.links.map(({ href, label }) => (
-                  <Link
-                    key={href}
-                    className={styles.link}
-                    href={href}
-                    aria-current={
-                      pathname === href ||
-                      (href !== "/" && pathname.startsWith(`${href}/`))
-                        ? "page"
-                        : undefined
-                    }
-                    onClick={closeMenu}
-                  >
-                    {label}
-                    <span aria-hidden="true">↗</span>
-                  </Link>
-                ))}
-              </nav>
-            ) : ownerAccessVerified ? (
-              <div className={styles.categories}>
-                {navigationCategories.map((category, index) => {
-                  const isCurrentCategory = category.links.some(
-                    ({ href }) =>
-                      pathname === href ||
-                      (href !== "/" && pathname.startsWith(`${href}/`)),
-                  );
-
-                  return (
-                    <button
-                      key={category.id}
-                      ref={(element) => {
-                        if (element) {
-                          categoryButtonRefs.current.set(category.id, element);
-                          if (index === 0) firstCategoryRef.current = element;
-                        } else {
-                          categoryButtonRefs.current.delete(category.id);
-                          if (index === 0) firstCategoryRef.current = null;
-                        }
-                      }}
-                      className={styles.category}
-                      type="button"
-                      aria-current={isCurrentCategory ? "page" : undefined}
-                      aria-expanded={activeCategoryId === category.id}
-                      onClick={() => openCategory(category)}
-                    >
-                      <span>{category.label}</span>
-                      <span aria-hidden="true">→</span>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <nav
-                id="navigation-submenu"
-                aria-label="Public Archive navigation"
-                className={styles.links}
-              >
-                {publicArchiveLinks.map((link, index) => (
+              {activeCategory ? (
+                <nav
+                  id="navigation-submenu"
+                  aria-label={`${activeCategory.label} navigation`}
+                  className={styles.links}
+                >
+                  {activeCategory.links.map(({ href, label }) => (
                     <Link
-                      key={link.href}
-                      ref={index === 0 ? firstPublicLinkRef : undefined}
+                      key={href}
                       className={styles.link}
-                      href={link.href}
+                      href={href}
                       aria-current={
-                        pathname === link.href ||
-                        (link.href !== "/" &&
-                          pathname.startsWith(`${link.href}/`))
+                        pathname === href ||
+                        (href !== "/" && pathname.startsWith(`${href}/`))
                           ? "page"
                           : undefined
                       }
                       onClick={closeMenu}
                     >
-                      {link.label}
+                      {label}
                       <span aria-hidden="true">↗</span>
                     </Link>
                   ))}
-              </nav>
-            )}
+                </nav>
+              ) : ownerAccessVerified ? (
+                <div className={styles.categories}>
+                  {navigationCategories.map((category, index) => {
+                    const isCurrentCategory = category.links.some(
+                      ({ href }) =>
+                        pathname === href ||
+                        (href !== "/" && pathname.startsWith(`${href}/`)),
+                    );
+
+                    return (
+                      <button
+                        key={category.id}
+                        ref={(element) => {
+                          if (element) {
+                            categoryButtonRefs.current.set(category.id, element);
+                            if (index === 0) firstCategoryRef.current = element;
+                          } else {
+                            categoryButtonRefs.current.delete(category.id);
+                            if (index === 0) firstCategoryRef.current = null;
+                          }
+                        }}
+                        className={styles.category}
+                        type="button"
+                        aria-current={isCurrentCategory ? "page" : undefined}
+                        aria-expanded={activeCategoryId === category.id}
+                        onClick={() => openCategory(category)}
+                      >
+                        <span>{category.label}</span>
+                        <span aria-hidden="true">→</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <nav
+                  id="navigation-submenu"
+                  aria-label="Public Archive navigation"
+                  className={styles.links}
+                >
+                  {publicArchiveLinks.map((link, index) => (
+                      <Link
+                        key={link.href}
+                        ref={index === 0 ? firstPublicLinkRef : undefined}
+                        className={styles.link}
+                        href={link.href}
+                        aria-current={
+                          pathname === link.href ||
+                          (link.href !== "/" &&
+                            pathname.startsWith(`${link.href}/`))
+                            ? "page"
+                            : undefined
+                        }
+                        onClick={closeMenu}
+                      >
+                        {link.label}
+                        <span aria-hidden="true">↗</span>
+                      </Link>
+                    ))}
+                </nav>
+              )}
+            </ShimmerReveal>
             {!ownerAccessVerified && (
               <div className={styles.ownerAccessFooter}>
                 <Link

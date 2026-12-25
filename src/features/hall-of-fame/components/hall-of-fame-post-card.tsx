@@ -1,6 +1,7 @@
 "use client";
 
 import Image, { type ImageLoaderProps } from "next/image";
+import { ShimmerReveal } from "@/components/ui/shimmer-reveal";
 import type { HallOfFamePost } from "@/features/hall-of-fame/types";
 
 function originalImageLoader({ src }: ImageLoaderProps) {
@@ -16,10 +17,11 @@ function formatDate(value: string) {
 
 export function HallOfFamePostCard({ post }: { post: HallOfFamePost }) {
   return (
-    <article
-      aria-labelledby={`hall-post-title-${post.id}`}
-      className="hall-of-fame-card"
-    >
+    <ShimmerReveal revealKey={post.id}>
+      <article
+        aria-labelledby={`hall-post-title-${post.id}`}
+        className="hall-of-fame-card"
+      >
       <header className="hall-of-fame-card__header">
         <p className="page-eyebrow">A MOMENT REMEMBERED</p>
         <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
@@ -53,6 +55,7 @@ export function HallOfFamePostCard({ post }: { post: HallOfFamePost }) {
           <p key={`${post.id}-${index}`}>{paragraph}</p>
         ))}
       </div>
-    </article>
+      </article>
+    </ShimmerReveal>
   );
 }

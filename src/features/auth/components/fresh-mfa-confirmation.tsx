@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, useTransition } from "react";
+import { ShimmerReveal } from "@/components/ui/shimmer-reveal";
 
 export type FreshMfaOperationResult = {
   success: boolean;
@@ -55,10 +56,11 @@ export function FreshMfaConfirmation({
   };
 
   return (
-    <section
-      aria-labelledby={`${id}-title`}
-      className="fresh-mfa-confirmation"
-    >
+    <ShimmerReveal revealKey={id}>
+      <section
+        aria-labelledby={`${id}-title`}
+        className="fresh-mfa-confirmation"
+      >
       <h3 id={`${id}-title`}>Confirm this operation</h3>
       <p>
         Authorize: <strong>{operation}</strong>
@@ -115,6 +117,7 @@ export function FreshMfaConfirmation({
           </button>
         </div>
       </div>
-    </section>
+      </section>
+    </ShimmerReveal>
   );
 }

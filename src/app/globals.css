@@ -9,6 +9,11 @@
 	--archive-green: #355d46;
 	--archive-purple: #49385b;
 	--archive-gold: #b59b62;
+	--shimmer-duration: 1100ms;
+	--shimmer-easing: cubic-bezier(0.22, 1, 0.36, 1);
+	--shimmer-angle: 112deg;
+	--shimmer-highlight: rgb(241 240 232 / 14%);
+	--shimmer-gold-tint: rgb(181 155 98 / 20%);
 }
 
 @theme inline {
@@ -5922,9 +5927,16 @@ body {
 	display: block;
 	min-height: 12rem;
 	border: 1px solid var(--archive-line);
-	background: linear-gradient(100deg, rgb(17 23 19 / 45%), rgb(241 240 232 / 5%), rgb(17 23 19 / 45%));
-	background-size: 200% 100%;
-	animation: hall-of-fame-shimmer 1.6s ease-in-out infinite;
+	background: linear-gradient(
+		var(--shimmer-angle),
+		rgb(17 23 19 / 48%) 0%,
+		var(--shimmer-gold-tint) 42%,
+		var(--shimmer-highlight) 50%,
+		rgb(17 23 19 / 48%) 62%,
+		rgb(17 23 19 / 48%) 100%
+	);
+	background-size: 220% 100%;
+	animation: hall-of-fame-shimmer 1.5s var(--shimmer-easing) infinite;
 }
 
 @keyframes hall-of-fame-shimmer {
@@ -6158,5 +6170,105 @@ body {
 	.auth-result__actions > a {
 		width: 100%;
 		min-width: 0;
+	}
+}
+
+.shimmer-reveal {
+	position: relative;
+	isolation: isolate;
+	overflow: clip;
+}
+
+.shimmer-reveal__content {
+	min-width: 0;
+}
+
+.shimmer-reveal[data-shimmer-state="revealing"] > .shimmer-reveal__content {
+	-webkit-mask-image: linear-gradient(
+		var(--shimmer-angle),
+		#000 0%,
+		#000 44%,
+		rgb(0 0 0 / 28%) 54%,
+		transparent 64%,
+		transparent 100%
+	);
+	mask-image: linear-gradient(
+		var(--shimmer-angle),
+		#000 0%,
+		#000 44%,
+		rgb(0 0 0 / 28%) 54%,
+		transparent 64%,
+		transparent 100%
+	);
+	-webkit-mask-size: 260% 260%;
+	mask-size: 260% 260%;
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
+	animation: shimmer-reveal-mask var(--shimmer-duration) var(--shimmer-easing) forwards;
+	will-change: mask-position, -webkit-mask-position;
+}
+
+.shimmer-reveal[data-shimmer-state="revealed"] > .shimmer-reveal__content {
+	-webkit-mask-image: none;
+	mask-image: none;
+	will-change: auto;
+}
+
+.shimmer-reveal__wave {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	pointer-events: none;
+	touch-action: none;
+	background: linear-gradient(
+		var(--shimmer-angle),
+		transparent 0%,
+		transparent 36%,
+		var(--shimmer-gold-tint) 47%,
+		var(--shimmer-highlight) 51%,
+		transparent 62%,
+		transparent 100%
+	);
+	transform: translate3d(-100%, 0, 0);
+	animation: shimmer-wave-sweep var(--shimmer-duration) var(--shimmer-easing) forwards;
+	will-change: transform, opacity;
+}
+
+@keyframes shimmer-reveal-mask {
+	0% {
+		-webkit-mask-position: 100% 50%;
+		mask-position: 100% 50%;
+	}
+	100% {
+		-webkit-mask-position: 0% 50%;
+		mask-position: 0% 50%;
+	}
+}
+
+@keyframes shimmer-wave-sweep {
+	0% {
+		opacity: 0.9;
+		transform: translate3d(-100%, 0, 0);
+	}
+	75% {
+		opacity: 0.85;
+	}
+	100% {
+		opacity: 0;
+		transform: translate3d(100%, 0, 0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.shimmer-reveal[data-shimmer-state="revealing"] > .shimmer-reveal__content {
+		-webkit-mask-image: none;
+		mask-image: none;
+		animation: none;
+		will-change: auto;
+	}
+
+	.shimmer-reveal__wave {
+		display: none;
+		animation: none;
 	}
 }
