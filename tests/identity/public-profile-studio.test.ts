@@ -20,6 +20,10 @@ describe("public profile studio loader", () => {
     const publishedConfig = createDefaultProfileStudioConfig();
     publishedConfig.identity.displayName = "Published Identity";
     publishedConfig.identity.biography = "Published Bio";
+    const socialsSection = publishedConfig.layout.desktop.sections.find(
+      (section) => section.id === "socials",
+    );
+    if (socialsSection) socialsSection.visible = false;
 
     const createSignedUrl = vi.fn().mockResolvedValue({
       data: { signedUrl: "https://signed.example/public-avatar.webp" },
@@ -59,6 +63,13 @@ describe("public profile studio loader", () => {
         identity: {
           displayName: "Published Identity",
           biography: "Published Bio",
+        },
+        layout: {
+          desktop: {
+            sections: expect.arrayContaining([
+              expect.objectContaining({ id: "socials", visible: false }),
+            ]),
+          },
         },
       },
     });
@@ -109,5 +120,22 @@ describe("public profile studio loader", () => {
         },
       },
     });
+  });
+
+  it("does not silently serve stale legacy profile data when the published RPC fails", async () => {
+    const client = {
+      rpc: vi.fn().mockResolvedValue({
+        data: null,
+        error: { code: "08006" },
+      }),
+      from: vi.fn(),
+    };
+    collaborators.getPublicSupabaseClient.mockReturnValue({
+      status: "available",
+      client,
+    });
+
+    await expect(getPublicProfileStudio()).resolves.toEqual({ status: "error" });
+    expect(client.from).not.toHaveBeenCalled();
   });
 });

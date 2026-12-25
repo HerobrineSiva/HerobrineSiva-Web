@@ -4691,6 +4691,7 @@ body {
 	order: var(--section-order-mobile, 1);
 	grid-column: 1 / -1;
 	text-align: var(--section-align-mobile, left);
+	container-type: inline-size;
 }
 
 .profile-studio-canvas--mobile .profile-hero {
@@ -4700,7 +4701,10 @@ body {
 }
 
 .profile-studio-canvas--mobile .profile-hero__title {
-	font-size: clamp(2.1rem, 9vw, 3rem);
+	font-size: clamp(1rem, 7cqi, 2rem);
+	white-space: nowrap;
+	overflow-wrap: normal;
+	word-break: normal;
 }
 
 .profile-studio-canvas--mobile .profile-overview__fields {
@@ -5032,6 +5036,53 @@ body {
 .identity-studio__section-controls {
 	display: flex;
 	gap: 0.25rem;
+}
+
+.identity-studio__visibility-toggle {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.identity-studio__visibility-toggle input {
+	position: relative;
+	width: 2.6rem;
+	height: 1.4rem;
+	margin: 0;
+	appearance: none;
+	border: 1px solid var(--archive-line);
+	border-radius: 999px;
+	background: var(--archive-surface);
+	cursor: pointer;
+	transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.identity-studio__visibility-toggle input::before {
+	position: absolute;
+	top: 0.15rem;
+	left: 0.15rem;
+	width: 0.95rem;
+	height: 0.95rem;
+	border-radius: 50%;
+	background: var(--archive-muted);
+	content: "";
+	transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.identity-studio__visibility-toggle input:checked {
+	border-color: var(--archive-gold);
+	background: rgb(181 155 98 / 28%);
+}
+
+.identity-studio__visibility-toggle input:checked::before {
+	background: var(--archive-gold);
+	transform: translateX(1.2rem);
+}
+
+.identity-studio__visibility-toggle input:focus-visible {
+	outline: 2px solid var(--archive-gold);
+	outline-offset: 3px;
 }
 
 .identity-studio__preview-pane {
@@ -5838,6 +5889,46 @@ body {
 	white-space: pre-wrap;
 }
 
+.hall-of-fame-card:not(.is-expanded) .hall-of-fame-card__header .page-eyebrow,
+.hall-of-fame-card:not(.is-expanded) .hall-of-fame-card__header time {
+	display: none;
+}
+
+.hall-of-fame-card:not(.is-expanded) .hall-of-fame-gallery__image:not(:first-child) {
+	display: none;
+}
+
+.hall-of-fame-card__expandable {
+	display: grid;
+	grid-template-rows: 0fr;
+	transition: grid-template-rows 280ms ease;
+}
+
+.hall-of-fame-card.is-expanded .hall-of-fame-card__expandable {
+	grid-template-rows: 1fr;
+}
+
+.hall-of-fame-card__expandable-inner {
+	min-height: 0;
+	overflow: hidden;
+}
+
+.hall-of-fame-card__footer {
+	display: flex;
+	justify-content: flex-start;
+	padding: 0.65rem clamp(1.2rem, 5vw, 3rem);
+	border-top: 1px solid var(--archive-line);
+}
+
+.hall-of-fame-card__footer .hall-of-fame-text-button {
+	color: var(--archive-gold);
+}
+
+.hall-of-fame-card__footer .hall-of-fame-text-button:focus-visible {
+	outline: 2px solid var(--archive-gold);
+	outline-offset: 3px;
+}
+
 .hall-of-fame-card__footer {
 	display: flex;
 	flex-wrap: wrap;
@@ -6136,6 +6227,10 @@ body {
 	.hall-of-fame-loading span {
 		animation: none;
 	}
+
+	.hall-of-fame-card__expandable {
+		transition: none;
+	}
 }
 
 .auth-result__actions {
@@ -6270,5 +6365,309 @@ body {
 	.shimmer-reveal__wave {
 		display: none;
 		animation: none;
+        }
+}
+
+/* Public profile: restore a compact, true mobile layout on Android and other phones. */
+@media (max-width: 760px) {
+	.profile-page {
+		padding-block: 2.25rem 1.75rem;
+	}
+
+	.profile-sections-flow {
+		grid-template-columns: minmax(0, 1fr);
+		row-gap: clamp(1.75rem, 6vw, 2.5rem);
+	}
+
+	.profile-flow-slot {
+		min-width: 0;
+		container-type: inline-size;
+	}
+
+	.profile-hero {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.15rem;
+		padding-bottom: 1.75rem;
+	}
+
+	.profile-hero__copy {
+		min-width: 0;
+	}
+
+	.profile-studio-canvas .profile-hero__title {
+		width: 100%;
+		max-width: 100%;
+		font-size: clamp(1rem, 7cqi, 2rem);
+		line-height: 1.08;
+		letter-spacing: -0.035em;
+		white-space: nowrap;
+		overflow-wrap: normal;
+		word-break: normal;
+	}
+
+	.profile-hero__statement {
+		margin-top: 0.8rem;
+		font-size: 0.9rem;
+		line-height: 1.6;
+	}
+
+	.profile-hero__avatar-frame,
+	.profile-hero__sigil {
+		width: min(var(--profile-avatar-size, 10rem), 8.5rem);
+	}
+
+	.profile-section__title {
+		font-size: clamp(1.2rem, 5vw, 1.45rem);
+	}
+
+	.profile-overview__fields {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.25rem;
+	}
+
+	.profile-identity__list > div,
+	.profile-skills__row {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.3rem;
+	}
+
+	.profile-social-links__grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (max-width: 400px) {
+	.profile-page {
+		padding-block: 1.75rem 1.5rem;
+	}
+
+	.profile-hero__statement {
+		font-size: 0.86rem;
+	}
+
+	.profile-social-links__card {
+		min-width: 0;
+	}
+}
+
+@keyframes archive-content-reveal {
+	from {
+		opacity: 0;
+		translate: 0 1rem;
+	}
+
+	to {
+		opacity: 1;
+		translate: 0 0;
+	}
+}
+
+/* Page-specific motion refinements build on the shared archive reveal system. */
+@media (prefers-reduced-motion: no-preference) {
+	.admin-shell__content > :first-child {
+		animation: archive-content-reveal 360ms cubic-bezier(0.2, 0.75, 0.25, 1)
+			both;
+	}
+
+	.project-visual__image,
+	.project-visual__orbit,
+	.achievement-card__artifact::before,
+	.certificate-card__media,
+	.certificate-card__seal,
+	.skill-card__artifact-mark {
+		transition:
+			transform 420ms cubic-bezier(0.2, 0.75, 0.25, 1),
+			filter 320ms ease,
+			box-shadow 320ms ease;
+	}
+
+	.project-card:hover .project-visual__image,
+	.certificate-card:hover .certificate-card__media {
+		transform: scale(1.035);
+	}
+
+	.project-card:hover .project-visual__orbit {
+		transform: scale(1.045);
+	}
+
+	.achievement-card:hover .achievement-card__artifact::before {
+		transform: scale(1.08);
+		box-shadow:
+			0 0 3rem rgb(181 155 98 / 16%),
+			inset 0 0 1.5rem rgb(73 56 91 / 16%);
+	}
+
+	.certificate-card:hover .certificate-card__seal {
+		transform: translateY(-2px);
+		box-shadow:
+			0 0 2.5rem rgb(181 155 98 / 12%),
+			inset 0 0 1.5rem rgb(73 56 91 / 16%);
+	}
+
+	.skill-card:hover .skill-card__artifact-mark {
+		transform: scale(1.05);
+		box-shadow:
+			0 0 2.5rem rgb(181 155 98 / 12%),
+			inset 0 0 1.5rem rgb(181 155 98 / 10%);
+	}
+
+	.profile-page[data-viewport="responsive"] .profile-hero__avatar-frame {
+		transition:
+			border-color 240ms ease,
+			box-shadow 240ms ease;
+	}
+
+	.profile-page[data-viewport="responsive"] .profile-hero__avatar-frame:hover {
+		border-color: var(--archive-gold);
+		box-shadow:
+			0 0 2rem rgb(181 155 98 / 17%),
+			0 1rem 2rem rgb(0 0 0 / 24%);
+	}
+
+	.identity-studio__panel-group {
+		animation: archive-content-reveal 300ms cubic-bezier(0.2, 0.75, 0.25, 1)
+			both;
+	}
+
+	.identity-studio__tab {
+		transition:
+			transform 160ms ease,
+			border-color 160ms ease,
+			color 160ms ease,
+			background-color 160ms ease,
+			box-shadow 160ms ease;
+	}
+
+	.identity-studio__tab.is-active {
+		box-shadow: inset 0 -2px var(--archive-gold);
+	}
+
+	.identity-studio__section-item,
+	.identity-studio__subcard :is(input, textarea, select) {
+		transition:
+			border-color 160ms ease,
+			background-color 160ms ease,
+			box-shadow 160ms ease;
+	}
+
+	.identity-studio__subcard:focus-within {
+		border-color: rgb(181 155 98 / 36%);
+	}
+
+	.identity-studio__subcard :is(input, textarea, select):focus-visible {
+		border-color: rgb(181 155 98 / 68%);
+		box-shadow: 0 0 0 2px rgb(181 155 98 / 12%);
+	}
+
+	.identity-studio__subcard :is(input, textarea, select)[aria-invalid="true"] {
+		border-color: #d59382;
+	}
+
+	.identity-studio__swatch {
+		transition:
+			transform 160ms ease,
+			border-color 160ms ease,
+			box-shadow 160ms ease;
+	}
+
+	.auth-page__header > .page-eyebrow {
+		animation: archive-content-reveal 360ms ease both;
+	}
+
+	.auth-page__header > .page-title {
+		animation: archive-content-reveal 420ms ease 45ms both;
+	}
+
+	.auth-page__header > p:last-child {
+		animation: archive-content-reveal 420ms ease 90ms both;
+	}
+
+	.auth-panel,
+	.auth-denied,
+	.admin-access-panel {
+		animation: archive-content-reveal 440ms cubic-bezier(0.2, 0.75, 0.25, 1)
+			90ms both;
+	}
+
+	.auth-notice,
+	.auth-form-message,
+	.auth-field-error,
+	.achievement-empty-state,
+	.certificate-empty-state,
+	.skill-empty-state,
+	.hall-of-fame-state {
+		animation: archive-content-reveal 320ms ease both;
+	}
+
+	.auth-form-field input,
+	.auth-submit {
+		transition:
+			transform 160ms ease,
+			border-color 160ms ease,
+			background-color 160ms ease,
+			box-shadow 160ms ease;
+	}
+
+	.auth-form-field input[aria-invalid="true"] {
+		box-shadow: 0 0 0 1px rgb(213 147 130 / 18%);
+	}
+}
+
+.hall-of-fame-card__expandable {
+	opacity: 0;
+	transition:
+		grid-template-rows 300ms cubic-bezier(0.2, 0.75, 0.25, 1),
+		opacity 220ms ease;
+}
+
+.hall-of-fame-card.is-expanded {
+	border-color: rgb(181 155 98 / 45%);
+	box-shadow:
+		inset 0 1px rgb(255 255 255 / 4%),
+		0 1.75rem 4.5rem rgb(0 0 0 / 28%);
+}
+
+.hall-of-fame-card.is-expanded .hall-of-fame-card__expandable {
+	opacity: 1;
+}
+
+.hall-of-fame-gallery__image img {
+	transition: transform 480ms cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+.hall-of-fame-card.is-expanded .hall-of-fame-gallery__image:not(:first-child) {
+	animation: archive-content-reveal 380ms cubic-bezier(0.2, 0.75, 0.25, 1)
+		both;
+}
+
+.hall-of-fame-card.is-expanded
+	.hall-of-fame-gallery__image:nth-child(3):not(:first-child) {
+	animation-delay: 55ms;
+}
+
+.hall-of-fame-card.is-expanded
+	.hall-of-fame-gallery__image:nth-child(4):not(:first-child) {
+	animation-delay: 110ms;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+	.hall-of-fame-gallery__image:hover img {
+		transform: scale(1.025);
+	}
+
+	.identity-studio__tab:hover:not(.is-active) {
+		transform: translateY(-1px);
+	}
+
+	.identity-studio__swatch:hover {
+		transform: scale(1.08);
+		border-color: var(--archive-ink);
+		box-shadow: 0 0 0.75rem rgb(181 155 98 / 22%);
+	}
+
+	.auth-submit:not(:disabled):hover {
+		transform: translateY(-1px);
+		border-color: var(--archive-gold);
+		background-color: rgb(53 93 70 / 60%);
 	}
 }

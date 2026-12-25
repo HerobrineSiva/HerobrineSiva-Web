@@ -19,14 +19,10 @@ export function LandingIntroduction() {
             </h2>
           </header>
           <div className="landing-introduction__copy">
-            <p className="landing-section__lead">
-              I’m a first-year B.E. CSE student building skills, projects, and a
-              long-term developer journey.
-            </p>
             <p>
-              This archive is designed to document what I learn and create as
-              the work takes shape. New details will be added when there is
-              something real to record.
+              This archive is my official personal website, documenting the
+              projects I build, the skills I develop, and the knowledge I
+              explore throughout my developer journey.
             </p>
           </div>
         </div>

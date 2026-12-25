@@ -7,6 +7,7 @@ import {
   createDefaultProfileStudioConfig,
   type ProfileStudioConfig,
 } from "@/features/identity/config";
+import { AVATAR_MAX_FILE_SIZE } from "@/features/identity/constants";
 import type { AvatarMediaPreview } from "@/features/identity/server/admin-repository";
 import {
   parseProfileStudioConfig,
@@ -22,7 +23,6 @@ import {
   uploadMedia,
 } from "@/services/storage/server";
 
-export const AVATAR_MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MiB
 const ALLOWED_AVATAR_MIME_TYPES = new Set([
   "image/jpeg",
   "image/png",
@@ -62,6 +62,10 @@ function extractPgCode(error: unknown): string | null {
   return typeof codeValue === "string" && /^[A-Z0-9_]{2,20}$/i.test(codeValue)
     ? codeValue.toUpperCase()
     : null;
+}
+
+function isValidDraftVersion(version: number): boolean {
+  return Number.isSafeInteger(version) && version >= 0;
 }
 
 async function cleanupOrphanedDraftAvatar(
@@ -133,6 +137,9 @@ export async function saveIdentityDraftAction(
 ): Promise<IdentityStudioActionResult> {
   const context = await requireAuthenticatedOwnerStudio();
   if (!context.ok) return context.result;
+  if (!isValidDraftVersion(expectedDraftVersion)) {
+    return { status: "invalid", message: "The draft version is invalid." };
+  }
 
   const validation = validateProfileStudioConfig(rawConfig);
   if (!validation.success) {
@@ -179,6 +186,13 @@ export async function saveIdentityDraftAction(
       .single();
 
     if (inserted.error || !inserted.data) {
+      if (extractPgCode(inserted.error) === "23505") {
+        return {
+          status: "conflict",
+          message:
+            "Another session created the draft first. Reload Identity Studio before saving.",
+        };
+      }
       return {
         status: "error",
         message: "Draft changes could not be saved.",
@@ -287,7 +301,10 @@ export async function uploadProfileAvatarAction(
   const expectedDraftVersion =
     typeof rawVersion === "string" && /^\d+$/.test(rawVersion)
       ? Number(rawVersion)
-      : 0;
+      : Number.NaN;
+  if (!isValidDraftVersion(expectedDraftVersion)) {
+    return { status: "invalid", message: "The draft version is invalid." };
+  }
   const rawAltText = formData.get("alt_text");
   const altText =
     typeof rawAltText === "string" && rawAltText.trim().length > 0
@@ -385,7 +402,8 @@ export async function uploadProfileAvatarAction(
     if (inserted.error || !inserted.data) {
       await cleanupOrphanedDraftAvatar(upload.media.id, null);
       return {
-        status: "error",
+        status:
+          extractPgCode(inserted.error) === "23505" ? "conflict" : "error",
         message: "The uploaded draft profile picture could not be linked.",
       };
     }
@@ -449,6 +467,9 @@ export async function removeDraftAvatarAction(
 ): Promise<IdentityStudioActionResult> {
   const context = await requireAuthenticatedOwnerStudio();
   if (!context.ok) return context.result;
+  if (!isValidDraftVersion(expectedDraftVersion)) {
+    return { status: "invalid", message: "The draft version is invalid." };
+  }
 
   const existing = await context.client
     .from("profile_studio_configs")
@@ -521,6 +542,9 @@ export async function discardIdentityDraftAction(
 ): Promise<IdentityStudioActionResult> {
   const context = await requireAuthenticatedOwnerStudio();
   if (!context.ok) return context.result;
+  if (!isValidDraftVersion(expectedDraftVersion)) {
+    return { status: "invalid", message: "The draft version is invalid." };
+  }
 
   const existing = await context.client
     .from("profile_studio_configs")
@@ -655,6 +679,9 @@ export async function publishIdentityStudioAction(
       message: "Only the authenticated profile owner can publish the profile.",
     };
   }
+  if (!isValidDraftVersion(expectedDraftVersion)) {
+    return { status: "invalid", message: "The draft version is invalid." };
+  }
 
   const validation = validateProfileStudioConfig(rawConfig);
   if (!validation.success) {
@@ -720,6 +747,12 @@ export async function publishIdentityStudioAction(
       .single();
 
     if (inserted.error || !inserted.data) {
+      if (extractPgCode(inserted.error) === "23505") {
+        return {
+          status: "conflict",
+          message: "Another session created the draft first. Reload before publishing.",
+        };
+      }
       return {
         status: "error",
         message: "Draft could not be prepared for publishing.",

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createDefaultProfileStudioConfig } from "@/features/identity/config";
+import { AVATAR_MAX_FILE_SIZE } from "@/features/identity/constants";
 
 const collaborators = vi.hoisted(() => ({
   requireAdmin: vi.fn(),
@@ -232,12 +233,84 @@ describe("Identity Studio server actions", () => {
     expect(conflictResult.status).toBe("conflict");
   });
 
+  it("reports database failures and concurrent first-save collisions without false success", async () => {
+    const failingRead = createClient((call) => {
+      if (call.table === "profile_studio_configs" && call.operation === "select-maybeSingle") {
+        return { data: null, error: { code: "08006" } };
+      }
+      return defaultResponder(call);
+    });
+    collaborators.getAdminSupabaseClient.mockResolvedValue({
+      status: "available",
+      client: failingRead.client,
+    });
+
+    await expect(
+      saveIdentityDraftAction(createDefaultProfileStudioConfig(), 2),
+    ).resolves.toMatchObject({ status: "error" });
+
+    const insertRace = createClient((call) => {
+      if (call.table === "profile_studio_configs" && call.operation === "select-maybeSingle") {
+        return { data: null };
+      }
+      if (call.table === "profile_studio_configs" && call.operation === "insert-single") {
+        return { data: null, error: { code: "23505" } };
+      }
+      return defaultResponder(call);
+    });
+    collaborators.getAdminSupabaseClient.mockResolvedValue({
+      status: "available",
+      client: insertRace.client,
+    });
+
+    await expect(
+      saveIdentityDraftAction(createDefaultProfileStudioConfig(), 0),
+    ).resolves.toMatchObject({ status: "conflict" });
+    expect(
+      insertRace.calls.some(
+        (call) =>
+          call.table === "profile_studio_configs" &&
+          call.operation === "insert-single",
+      ),
+    ).toBe(true);
+  });
+
+  it("rejects malformed optimistic draft versions", async () => {
+    const mock = createClient(defaultResponder);
+    collaborators.getAdminSupabaseClient.mockResolvedValue({
+      status: "available",
+      client: mock.client,
+    });
+
+    await expect(
+      saveIdentityDraftAction(createDefaultProfileStudioConfig(), Number.NaN),
+    ).resolves.toMatchObject({ status: "invalid" });
+    expect(
+      mock.calls.some((call) => call.table === "profile_studio_configs"),
+    ).toBe(false);
+  });
+
   it("uploads draft profile pictures privately, rejects PDFs, and preserves published avatar", async () => {
     const mock = createClient(defaultResponder);
     collaborators.getAdminSupabaseClient.mockResolvedValue({
       status: "available",
       client: mock.client,
     });
+
+    expect(AVATAR_MAX_FILE_SIZE).toBe(5 * 1024 * 1024);
+    const oversizedForm = new FormData();
+    oversizedForm.set(
+      "file",
+      new File(
+        [new Uint8Array(AVATAR_MAX_FILE_SIZE + 1)],
+        "oversized.png",
+        { type: "image/png" },
+      ),
+    );
+    oversizedForm.set("expected_draft_version", "2");
+    const oversizedResult = await uploadProfileAvatarAction(oversizedForm);
+    expect(oversizedResult).toMatchObject({ status: "invalid" });
+    expect(collaborators.uploadMedia).not.toHaveBeenCalled();
 
     const pdfForm = new FormData();
     pdfForm.set("file", new File([pdfBuffer()], "doc.pdf", { type: "application/pdf" }));
@@ -347,5 +420,21 @@ describe("Identity Studio server actions", () => {
     });
     expect(collaborators.revalidatePath).toHaveBeenCalledWith("/profile");
     expect(collaborators.revalidatePath).toHaveBeenCalledWith("/admin/identity");
+  });
+
+  it("does not claim publication success when the database is unavailable", async () => {
+    collaborators.getAdminSupabaseClient.mockResolvedValue({
+      status: "unavailable",
+      reason: "database_token_unavailable",
+    });
+
+    await expect(
+      publishIdentityStudioAction(
+        "123456",
+        createDefaultProfileStudioConfig(),
+        2,
+      ),
+    ).resolves.toMatchObject({ status: "unavailable" });
+    expect(collaborators.revalidatePath).not.toHaveBeenCalled();
   });
 });

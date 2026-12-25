@@ -206,19 +206,21 @@ export function LayoutEditor({
           </div>
 
           <div className="identity-studio__field-grid">
-            <label className="achievement-admin-field">
-              <span>Visibility</span>
-              <select
+            <label className="achievement-admin-field identity-studio__visibility-toggle">
+              <span>
+                Show {profileSectionLabels[selectedSection.id]} on {viewport}
+              </span>
+              <input
+                aria-label={`Show ${profileSectionLabels[selectedSection.id]} section on ${viewport}`}
+                checked={selectedSection.visible}
                 onChange={(event) =>
                   updateSection(selectedSection.id, {
-                    visible: event.target.value === "visible",
+                    visible: event.target.checked,
                   })
                 }
-                value={selectedSection.visible ? "visible" : "hidden"}
-              >
-                <option value="visible">Visible</option>
-                <option value="hidden">Hidden</option>
-              </select>
+                role="switch"
+                type="checkbox"
+              />
             </label>
 
             {viewport === "desktop" && (

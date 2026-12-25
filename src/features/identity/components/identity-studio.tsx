@@ -282,122 +282,183 @@ function ReadyIdentityStudio({ data }: { data: IdentityStudioReadyData }) {
     setFieldErrors({});
     setFeedback(null);
     startSave(async () => {
-      const result = await saveIdentityDraftAction(draftConfig, draftVersion);
-      if (result.status === "success" && result.config) {
-        setSavedServerConfig(result.config);
-        setHistory((prev) => ({ ...prev, present: result.config! }));
-        if (typeof result.draftVersion === "number") {
-          setDraftVersion(result.draftVersion);
-        }
-        setFeedback({ kind: "success", text: result.message });
-        router.refresh();
-      } else {
-        setFieldErrors(
-          result.status === "invalid" ? (result.fieldErrors ?? {}) : {},
+      const submittedConfig = draftConfig;
+      try {
+        const result = await saveIdentityDraftAction(
+          submittedConfig,
+          draftVersion,
         );
-        setFeedback({ kind: "error", text: result.message });
+        if (result.status === "success" && result.config) {
+          setSavedServerConfig(result.config);
+          setHistory((prev) =>
+            serializeStudioConfigForCompare(prev.present) ===
+            serializeStudioConfigForCompare(submittedConfig)
+              ? { ...prev, present: result.config! }
+              : prev,
+          );
+          if (typeof result.draftVersion === "number") {
+            setDraftVersion(result.draftVersion);
+          }
+          setFeedback({ kind: "success", text: result.message });
+          router.refresh();
+        } else {
+          setFieldErrors(
+            result.status === "invalid" ? (result.fieldErrors ?? {}) : {},
+          );
+          setFeedback({ kind: "error", text: result.message });
+        }
+      } catch {
+        setFeedback({
+          kind: "error",
+          text: "Draft could not be saved because the request failed. Your editor changes are still available; retry saving.",
+        });
       }
     });
   };
 
-  const handleUploadAvatar = async (file: File, altText: string) => {
+  const handleUploadAvatar = async (
+    file: File,
+    altText: string,
+  ): Promise<boolean> => {
     setFeedback(null);
     const formData = new FormData();
     formData.set("file", file);
     formData.set("alt_text", altText);
     formData.set("expected_draft_version", String(draftVersion));
 
-    const result = await uploadProfileAvatarAction(formData);
-    if (result.status === "success") {
-      if (typeof result.draftVersion === "number") {
-        setDraftVersion(result.draftVersion);
-      }
-      if (result.avatar !== undefined) {
-        setDraftAvatar(result.avatar);
-      }
-      setFeedback({ kind: "success", text: result.message });
-      router.refresh();
-    } else {
-      setFeedback({ kind: "error", text: result.message });
-    }
-  };
-
-  const handleRemoveDraftAvatar = async () => {
-    setFeedback(null);
-    const result = await removeDraftAvatarAction(draftVersion);
-    if (result.status === "success") {
-      if (typeof result.draftVersion === "number") {
-        setDraftVersion(result.draftVersion);
-      }
-      setDraftAvatar(null);
-      setFeedback({ kind: "success", text: result.message });
-      router.refresh();
-    } else {
-      setFeedback({ kind: "error", text: result.message });
-    }
-  };
-
-  const handleDiscardDraft = () => {
-    setFieldErrors({});
-    setFeedback(null);
-    startSave(async () => {
-      const result = await discardIdentityDraftAction(draftVersion);
+    try {
+      const result = await uploadProfileAvatarAction(formData);
       if (result.status === "success") {
-        const nextConfig =
-          result.config ??
-          publishedConfig ??
-          createDefaultProfileStudioConfig({
-            displayName: draftConfig.identity.displayName,
-            biography: draftConfig.identity.biography,
-          });
-        setHistory({ past: [], present: nextConfig, future: [] });
-        setSavedServerConfig(nextConfig);
         if (typeof result.draftVersion === "number") {
           setDraftVersion(result.draftVersion);
         }
         if (result.avatar !== undefined) {
           setDraftAvatar(result.avatar);
         }
-        setFeedback({ kind: "info", text: result.message });
+        setFeedback({ kind: "success", text: result.message });
+        router.refresh();
+        return true;
+      }
+      setFeedback({ kind: "error", text: result.message });
+    } catch {
+      setFeedback({
+        kind: "error",
+        text: "The image upload request failed. Your selected image is still available; retry the upload.",
+      });
+    }
+    return false;
+  };
+
+  const handleRemoveDraftAvatar = async () => {
+    setFeedback(null);
+    try {
+      const result = await removeDraftAvatarAction(draftVersion);
+      if (result.status === "success") {
+        if (typeof result.draftVersion === "number") {
+          setDraftVersion(result.draftVersion);
+        }
+        setDraftAvatar(null);
+        setFeedback({ kind: "success", text: result.message });
         router.refresh();
       } else {
         setFeedback({ kind: "error", text: result.message });
+      }
+    } catch {
+      setFeedback({
+        kind: "error",
+        text: "The image could not be removed because the request failed. Retry without leaving the page.",
+      });
+    }
+  };
+
+  const handleDiscardDraft = () => {
+    setFieldErrors({});
+    setFeedback(null);
+    const submittedConfig = draftConfig;
+    startSave(async () => {
+      try {
+        const result = await discardIdentityDraftAction(draftVersion);
+        if (result.status === "success") {
+          const nextConfig =
+            result.config ??
+            publishedConfig ??
+            createDefaultProfileStudioConfig({
+              displayName: submittedConfig.identity.displayName,
+              biography: submittedConfig.identity.biography,
+            });
+          setHistory((prev) =>
+            serializeStudioConfigForCompare(prev.present) ===
+            serializeStudioConfigForCompare(submittedConfig)
+              ? { past: [], present: nextConfig, future: [] }
+              : prev,
+          );
+          setSavedServerConfig(nextConfig);
+          if (typeof result.draftVersion === "number") {
+            setDraftVersion(result.draftVersion);
+          }
+          if (result.avatar !== undefined) {
+            setDraftAvatar(result.avatar);
+          }
+          setFeedback({ kind: "info", text: result.message });
+          router.refresh();
+        } else {
+          setFeedback({ kind: "error", text: result.message });
+        }
+      } catch {
+        setFeedback({
+          kind: "error",
+          text: "The draft could not be reset because the request failed. Your editor changes are still available.",
+        });
       }
     });
   };
 
   const confirmPublish = async (code: string) => {
     setFieldErrors({});
-    const result = await publishIdentityStudioAction(
-      code,
-      draftConfig,
-      draftVersion,
-    );
-    if (result.status === "success" && result.config) {
-      setSavedServerConfig(result.config);
-      setPublishedConfig(result.config);
-      setPublishedAvatar(draftAvatar);
-      setHistory((prev) => ({ ...prev, present: result.config! }));
-      if (typeof result.draftVersion === "number") {
-        setDraftVersion(result.draftVersion);
+    const submittedConfig = draftConfig;
+    const submittedAvatar = draftAvatar;
+    try {
+      const result = await publishIdentityStudioAction(
+        code,
+        submittedConfig,
+        draftVersion,
+      );
+      if (result.status === "success" && result.config) {
+        setSavedServerConfig(result.config);
+        setPublishedConfig(result.config);
+        setPublishedAvatar(submittedAvatar);
+        setHistory((prev) =>
+          serializeStudioConfigForCompare(prev.present) ===
+          serializeStudioConfigForCompare(submittedConfig)
+            ? { ...prev, present: result.config! }
+            : prev,
+        );
+        if (typeof result.draftVersion === "number") {
+          setDraftVersion(result.draftVersion);
+        }
+        if (typeof result.publishedVersion === "number") {
+          setPublishedVersion(result.publishedVersion);
+        }
+        if (result.publishedAt !== undefined) {
+          setPublishedAt(result.publishedAt);
+        }
+        setConfirmingPublish(false);
+        setFeedback({ kind: "success", text: result.message });
+        router.refresh();
+        return { success: true, message: result.message };
       }
-      if (typeof result.publishedVersion === "number") {
-        setPublishedVersion(result.publishedVersion);
-      }
-      if (result.publishedAt !== undefined) {
-        setPublishedAt(result.publishedAt);
-      }
-      setConfirmingPublish(false);
-      setFeedback({ kind: "success", text: result.message });
-      router.refresh();
-      return { success: true, message: result.message };
-    }
 
-    if (result.status === "invalid") {
-      setFieldErrors(result.fieldErrors ?? {});
+      if (result.status === "invalid") {
+        setFieldErrors(result.fieldErrors ?? {});
+      }
+      setFeedback({ kind: "error", text: result.message });
+      return { success: false, message: result.message };
+    } catch {
+      const message =
+        "Publication could not be completed because the request failed. Nothing was reported as published; retry when the connection is restored.";
+      setFeedback({ kind: "error", text: message });
+      return { success: false, message };
     }
-    setFeedback({ kind: "error", text: result.message });
-    return { success: false, message: result.message };
   };
 
   const heroSection = draftConfig.layout[previewViewport].sections.find(
@@ -528,7 +589,7 @@ function ReadyIdentityStudio({ data }: { data: IdentityStudioReadyData }) {
           </nav>
 
           {activeTab === "identity" && (
-            <div className="identity-studio__panel-group">
+            <div className="identity-studio__panel-group" key={activeTab}>
               <div className="identity-studio__subcard archive-surface">
                 <h3>Identity details</h3>
                 <p className="achievement-admin-hint">
@@ -666,7 +727,7 @@ function ReadyIdentityStudio({ data }: { data: IdentityStudioReadyData }) {
           )}
 
           {activeTab === "typography" && (
-            <div className="identity-studio__panel-group">
+            <div className="identity-studio__panel-group" key={activeTab}>
               <div className="identity-studio__subcard archive-surface">
                 <h3>Typography &amp; color tokens</h3>
                 <div className="identity-studio__field-grid">
@@ -823,7 +884,7 @@ function ReadyIdentityStudio({ data }: { data: IdentityStudioReadyData }) {
           )}
 
           {activeTab === "appearance" && (
-            <div className="identity-studio__panel-group">
+            <div className="identity-studio__panel-group" key={activeTab}>
               <div className="identity-studio__subcard archive-surface">
                 <h3>Background, surfaces &amp; framing</h3>
                 <div className="identity-studio__field-grid">
