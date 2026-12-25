@@ -1,3 +1,4 @@
+
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { act, fireEvent, render, screen } from "@testing-library/react";
@@ -78,12 +79,16 @@ beforeEach(() => {
   mocks.pathname = "/";
   mocks.refresh.mockReset();
   mockReducedMotion(false);
+
   HTMLDialogElement.prototype.showModal = vi.fn(function (
     this: HTMLDialogElement,
   ) {
     this.setAttribute("open", "");
   });
-  HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+
+  HTMLDialogElement.prototype.close = vi.fn(function (
+    this: HTMLDialogElement,
+  ) {
     this.removeAttribute("open");
   });
 });
@@ -99,6 +104,7 @@ describe("Global Directional Shimmer Reveal System", () => {
       path.resolve(process.cwd(), "src/app/layout.tsx"),
       "utf8",
     );
+
     expect(layoutSource).not.toContain("RouteShimmerBoundary");
     expect(layoutSource).not.toContain("ShimmerReveal");
   });
@@ -113,6 +119,7 @@ describe("Global Directional Shimmer Reveal System", () => {
     );
 
     const wrapper = container.querySelector(".shimmer-reveal");
+
     expect(wrapper).toHaveAttribute("data-shimmer-state", "revealing");
     expect(screen.getByText("Live archive card")).toBeInTheDocument();
 
@@ -120,12 +127,15 @@ describe("Global Directional Shimmer Reveal System", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(520);
     });
+
     expect(wrapper).toHaveAttribute("data-shimmer-state", "revealing");
 
     const wave = container.querySelector(".shimmer-reveal__wave");
+
     expect(wave).toBeInTheDocument();
 
     fireEvent.animationEnd(wave!);
+
     expect(wrapper).toHaveAttribute("data-shimmer-state", "revealed");
     expect(
       container.querySelector(".shimmer-reveal__wave"),
@@ -137,17 +147,21 @@ describe("Global Directional Shimmer Reveal System", () => {
         <p>Timed card</p>
       </ShimmerReveal>,
     );
+
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1180);
     });
+
     expect(
       timedContainer.querySelector(".shimmer-reveal"),
     ).toHaveAttribute("data-shimmer-state", "revealed");
+
     unmount();
   });
 
   it("preserves scroll flex container in navigation drawer while revealing menus and submenus", () => {
     vi.useFakeTimers();
+
     const expiresAt = new Date(Date.now() + 600_000).toISOString();
 
     const { container } = render(
@@ -157,37 +171,60 @@ describe("Global Directional Shimmer Reveal System", () => {
       />,
     );
 
-    const menuWrapper = container.querySelector("#primary-navigation-dialog .shimmer-reveal");
+    const menuWrapper = container.querySelector(
+      "#primary-navigation-dialog .shimmer-reveal",
+    );
+
     expect(menuWrapper).toHaveAttribute("data-shimmer-state", "idle");
     expect(menuWrapper?.className).toContain("menuShimmer");
 
     // Rapid open -> submenu -> close -> reopen works cleanly
-    fireEvent.click(screen.getByRole("button", { name: "Open navigation menu" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open navigation menu" }),
+    );
+
     expect(menuWrapper).toHaveAttribute("data-shimmer-state", "revealing");
 
-    const wave = container.querySelector("#primary-navigation-dialog .shimmer-reveal__wave");
+    const wave = container.querySelector(
+      "#primary-navigation-dialog .shimmer-reveal__wave",
+    );
+
     expect(wave).toBeInTheDocument();
+
     fireEvent.animationEnd(wave!);
+
     expect(menuWrapper).toHaveAttribute("data-shimmer-state", "revealed");
 
     fireEvent.click(screen.getByRole("button", { name: /PUBLIC ARCHIVE/i }));
+
     const submenuWrapper = container.querySelector(
       "#primary-navigation-dialog .shimmer-reveal",
     );
-    expect(submenuWrapper).toHaveAttribute("data-shimmer-state", "revealing");
+
+    expect(submenuWrapper).toHaveAttribute(
+      "data-shimmer-state",
+      "revealing",
+    );
     expect(submenuWrapper?.className).toContain("menuShimmer");
-    expect(screen.getByRole("link", { name: /Projects/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Projects/i }),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
     expect(
       container.querySelector("#primary-navigation-dialog .shimmer-reveal"),
     ).toHaveAttribute("data-shimmer-state", "idle");
 
     // Verify site-header.module.css keeps flex shrinking & vertical scrolling
     const headerCss = readFileSync(
-      path.resolve(process.cwd(), "src/components/site-shell/site-header.module.css"),
+      path.resolve(
+        process.cwd(),
+        "src/components/site-shell/site-header.module.css",
+      ),
       "utf8",
     );
+
     expect(headerCss).toContain(".menuShimmer");
     expect(headerCss).toContain("min-height: 0");
     expect(headerCss).toContain("overflow: auto");
@@ -201,6 +238,7 @@ describe("Global Directional Shimmer Reveal System", () => {
           onConfirm={vi.fn(async () => ({ success: true, message: "ok" }))}
           operation="Publish project"
         />
+
         <ProjectCard
           project={{
             slug: "legacy-archive",
@@ -216,15 +254,19 @@ describe("Global Directional Shimmer Reveal System", () => {
             imageAlt: "Preview",
           }}
         />
+
         <HallOfFamePostCard
           post={{
-            id: "a1111111-1111-4111-8111-111111111111",
-            title: "Milestone",
-            body: "A story worth keeping.",
-            publishedAt: "2026-12-05T10:00:00Z",
+            id: "test-post",
+            title: "Test post",
+            body: "Test body",
+            publishedAt: "2026-01-01",
             images: [],
           }}
+          expanded={false}
+          onToggle={() => {}}
         />
+
         <FeatureAreaCard
           area={homepagePreviewAreas[0]}
           index={1}
@@ -233,13 +275,17 @@ describe("Global Directional Shimmer Reveal System", () => {
     );
 
     const reveals = container.querySelectorAll(".shimmer-reveal");
+
     expect(reveals).toHaveLength(4);
+
     for (const reveal of reveals) {
       expect(reveal).toHaveAttribute("data-shimmer-state", "revealing");
     }
+
     expect(screen.getByText("Legacy Archive")).toBeInTheDocument();
     expect(screen.getByText("Publish project")).toBeInTheDocument();
-    expect(screen.getByText("Milestone")).toBeInTheDocument();
+    expect(screen.getByText("Test post")).toBeInTheDocument();
+
     expect(
       screen.getByText(homepagePreviewAreas[0].description),
     ).toBeInTheDocument();
@@ -255,10 +301,15 @@ describe("Global Directional Shimmer Reveal System", () => {
     );
 
     const wrapper = container.querySelector(".shimmer-reveal");
+
     expect(wrapper).toHaveAttribute("data-shimmer-state", "revealed");
+
     expect(
       container.querySelector(".shimmer-reveal__wave"),
     ).not.toBeInTheDocument();
-    expect(screen.getByText("Instant accessible content")).toBeInTheDocument();
+
+    expect(
+      screen.getByText("Instant accessible content"),
+    ).toBeInTheDocument();
   });
 });
