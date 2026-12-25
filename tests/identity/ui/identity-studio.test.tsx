@@ -10,6 +10,7 @@ const collaborators = vi.hoisted(() => ({
   discardIdentityDraftAction: vi.fn(),
   publishIdentityStudioAction: vi.fn(),
   initializeOwnerProfileAction: vi.fn(),
+  optimizeAvatarFile: vi.fn(async (file: File) => file),
   refresh: vi.fn(),
 }));
 
@@ -25,6 +26,9 @@ vi.mock("@/features/identity/server/actions", () => ({
 }));
 vi.mock("@/features/socials/server/actions", () => ({
   initializeOwnerProfileAction: collaborators.initializeOwnerProfileAction,
+}));
+vi.mock("@/features/identity/components/avatar-optimization", () => ({
+  optimizeAvatarFile: collaborators.optimizeAvatarFile,
 }));
 
 import { IdentityStudio } from "@/features/identity/components/identity-studio";
@@ -105,6 +109,9 @@ beforeEach(() => {
     publishedAt: "2026-12-05T12:00:00Z",
     config: createDefaultProfileStudioConfig(),
   });
+  collaborators.optimizeAvatarFile.mockReset().mockImplementation(
+    async (file: File) => file,
+  );
   collaborators.refresh.mockReset();
 });
 
@@ -396,5 +403,152 @@ describe("IdentityStudio UI", () => {
     expect(
       within(preview).getByRole("heading", { level: 1, name: "HerobrineSiva" }),
     ).toBeInTheDocument();
+  });
+
+  it("morphs the same Save draft, Upload, and MFA Confirm button elements through idle -> processing -> completed and restores on failure", async () => {
+    let resolveSave!: (value: unknown) => void;
+    collaborators.saveIdentityDraftAction.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveSave = resolve;
+        }),
+    );
+
+    render(<IdentityStudio data={makeReadyData()} />);
+
+    // 1. Save draft keeps the exact same <button> DOM node across transitions
+    const saveButton = screen.getByRole("button", { name: "Save draft" });
+    expect(saveButton).toHaveAttribute("data-morph-state", "idle");
+
+    fireEvent.click(saveButton);
+    expect(saveButton).toHaveAttribute("data-morph-state", "processing");
+    expect(saveButton).toHaveAttribute("data-progress-mode", "indeterminate");
+    expect(saveButton).toHaveAttribute("aria-busy", "true");
+    expect(saveButton).toBeDisabled();
+
+    resolveSave({
+      status: "success",
+      message: "Draft saved.",
+      draftVersion: 2,
+      config: createDefaultProfileStudioConfig(),
+    });
+    await waitFor(() => {
+      expect(saveButton).toHaveAttribute("data-morph-state", "completed");
+    });
+    expect(saveButton).toHaveTextContent("Saved ✓");
+    expect(saveButton).toBeDisabled();
+    fireEvent.click(saveButton);
+    expect(collaborators.saveIdentityDraftAction).toHaveBeenCalledTimes(1);
+
+    // 2. Upload private draft handles thrown exceptions with visible error and retry, then completes disabled
+    fireEvent.click(screen.getByRole("tab", { name: "Profile Picture" }));
+    const fileInput = screen.getByLabelText(
+      "Select image (JPEG, PNG, WebP · max 5 MiB)",
+    );
+    const pngFile = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], "portrait.png", {
+      type: "image/png",
+    });
+    fireEvent.change(fileInput, { target: { files: [pngFile] } });
+
+    const uploadButton = screen.getByRole("button", { name: "Upload private draft" });
+    collaborators.optimizeAvatarFile.mockRejectedValueOnce(
+      new Error("Canvas failure"),
+    );
+    fireEvent.click(uploadButton);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The image upload could not be completed. Your selected image is still available; retry the upload.",
+    );
+    expect(collaborators.uploadProfileAvatarAction).not.toHaveBeenCalled();
+    expect(uploadButton).toHaveAttribute("data-morph-state", "idle");
+    expect(uploadButton).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Cancel selection" }),
+    ).toBeInTheDocument();
+
+    let resolveUpload!: (value: unknown) => void;
+    collaborators.uploadProfileAvatarAction.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveUpload = resolve;
+        }),
+    );
+
+    fireEvent.click(uploadButton);
+    await waitFor(() => {
+      expect(uploadButton).toHaveAttribute("data-morph-state", "processing");
+    });
+
+    resolveUpload({
+      status: "success",
+      message: "Draft profile picture uploaded privately.",
+      draftVersion: 2,
+      avatar: {
+        mediaId: "e5555555-5555-4555-8555-555555555555",
+        signedUrl: "https://signed.example/draft-avatar.png",
+        expiresAt: 1999999999,
+        filename: "avatar.png",
+        mimeType: "image/png",
+        byteSize: 64,
+      },
+    });
+    await waitFor(() => {
+      expect(uploadButton).toHaveAttribute("data-morph-state", "completed");
+    });
+    expect(uploadButton).toHaveTextContent("Uploaded ✓");
+    expect(uploadButton).toBeDisabled();
+    fireEvent.click(uploadButton);
+    expect(collaborators.uploadProfileAvatarAction).toHaveBeenCalledTimes(1);
+
+    // 3. Publish morphs the MFA Confirm button, restores on failure, and shows Published ✓ before closing
+    let resolvePublish!: (value: unknown) => void;
+    collaborators.publishIdentityStudioAction.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolvePublish = resolve;
+        }),
+    );
+
+    const publishTrigger = screen.getByRole("button", { name: "Publish to /profile" });
+    fireEvent.click(publishTrigger);
+    expect(publishTrigger).not.toHaveAttribute("data-morph-state");
+
+    fireEvent.change(screen.getByLabelText("Authenticator code"), {
+      target: { value: "654321" },
+    });
+    const confirmButton = screen.getByRole("button", { name: "Confirm operation" });
+    fireEvent.click(confirmButton);
+
+    expect(confirmButton).toHaveAttribute("data-morph-state", "processing");
+    resolvePublish({
+      status: "error",
+      message: "Invalid code.",
+    });
+
+    await waitFor(() => {
+      expect(confirmButton).toHaveAttribute("data-morph-state", "idle");
+    });
+    expect(confirmButton).toHaveTextContent("Confirm operation");
+
+    // Retry succeeds -> displays Published ✓ before dialog closes
+    fireEvent.change(screen.getByLabelText("Authenticator code"), {
+      target: { value: "123456" },
+    });
+    fireEvent.click(confirmButton);
+    await waitFor(() => {
+      expect(confirmButton).toHaveAttribute("data-morph-state", "completed");
+    });
+    expect(confirmButton).toHaveTextContent("Published ✓");
+    expect(confirmButton).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+
+    // Dialog closes after ~900ms delay
+    await waitFor(
+      () => {
+        expect(
+          screen.queryByText("Publish Identity Studio changes to /profile"),
+        ).not.toBeInTheDocument();
+      },
+      { timeout: 2000 },
+    );
   });
 });

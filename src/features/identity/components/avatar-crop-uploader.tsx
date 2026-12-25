@@ -1,6 +1,10 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import {
+  MorphingActionButton,
+  type MorphingActionState,
+} from "@/components/ui/morphing-action-button";
 import {
   profileAvatarPlacements,
   profileAvatarShapes,
@@ -8,6 +12,7 @@ import {
   type ProfileAppearanceSettings,
   type ProfileIdentityContent,
 } from "@/features/identity/config";
+import { optimizeAvatarFile } from "@/features/identity/components/avatar-optimization";
 import { AVATAR_MAX_FILE_SIZE } from "@/features/identity/constants";
 import type { AvatarMediaPreview } from "@/features/identity/server/admin-repository";
 
@@ -25,57 +30,6 @@ type AvatarCropUploaderProps = {
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
-async function optimizeAvatarFile(
-  file: File,
-  focalX: number,
-  focalY: number,
-  zoom: number,
-): Promise<File> {
-  if (typeof document === "undefined" || typeof createImageBitmap !== "function") {
-    return file;
-  }
-
-  try {
-    const bitmap = await createImageBitmap(file);
-    const targetSize = Math.min(1024, Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = targetSize;
-    canvas.height = targetSize;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      bitmap.close();
-      return file;
-    }
-
-    const baseScale = Math.max(targetSize / bitmap.width, targetSize / bitmap.height);
-    const drawScale = baseScale * Math.max(1, zoom);
-    const drawWidth = bitmap.width * drawScale;
-    const drawHeight = bitmap.height * drawScale;
-    const overflowX = Math.max(0, drawWidth - targetSize);
-    const overflowY = Math.max(0, drawHeight - targetSize);
-    const offsetX = -overflowX * (focalX / 100);
-    const offsetY = -overflowY * (focalY / 100);
-
-    ctx.drawImage(bitmap, offsetX, offsetY, drawWidth, drawHeight);
-    bitmap.close();
-
-    const preferredType =
-      file.type === "image/png" ? "image/png" : "image/webp";
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, preferredType, 0.9),
-    );
-    if (!blob || blob.size === 0 || blob.size > AVATAR_MAX_FILE_SIZE) {
-      return file;
-    }
-
-    const ext = preferredType === "image/png" ? ".png" : ".webp";
-    const baseName = file.name.replace(/\.[^.]+$/, "") || "avatar";
-    return new File([blob], `${baseName}${ext}`, { type: preferredType });
-  } catch {
-    return file;
-  }
-}
-
 export function AvatarCropUploader({
   identity,
   appearance,
@@ -91,10 +45,23 @@ export function AvatarCropUploader({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
   const [localError, setLocalError] = useState("");
-  const [optimizing, setOptimizing] = useState(false);
+  const [uploadPhase, setUploadPhase] = useState<
+    "idle" | "optimizing" | "uploading" | "completed"
+  >("idle");
+  const isUploadingOrOptimizing =
+    uploadPhase === "optimizing" || uploadPhase === "uploading";
+
+  useEffect(() => {
+    if (uploadPhase !== "completed") return;
+    const timeout = window.setTimeout(() => {
+      setUploadPhase("idle");
+    }, 2000);
+    return () => window.clearTimeout(timeout);
+  }, [uploadPhase]);
 
   const handleSelectFile = (event: ChangeEvent<HTMLInputElement>) => {
     setLocalError("");
+    setUploadPhase("idle");
     const file = event.target.files?.[0] ?? null;
     if (!file) return;
 
@@ -115,9 +82,9 @@ export function AvatarCropUploader({
   };
 
   const handleUpload = async () => {
-    if (!selectedFile) return;
+    if (!selectedFile || isUploadingOrOptimizing) return;
     setLocalError("");
-    setOptimizing(true);
+    setUploadPhase("optimizing");
     try {
       const optimized = await optimizeAvatarFile(
         selectedFile,
@@ -125,8 +92,12 @@ export function AvatarCropUploader({
         identity.avatarCrop.focalY,
         identity.avatarCrop.zoom,
       );
+      setUploadPhase("uploading");
       const uploaded = await onUploadFile(optimized, identity.avatarAltText);
-      if (!uploaded) return;
+      if (!uploaded) {
+        setUploadPhase("idle");
+        return;
+      }
       if (localPreviewUrl) {
         URL.revokeObjectURL(localPreviewUrl);
       }
@@ -135,10 +106,20 @@ export function AvatarCropUploader({
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
-    } finally {
-      setOptimizing(false);
+      setUploadPhase("completed");
+    } catch {
+      setLocalError(
+        "The image upload could not be completed. Your selected image is still available; retry the upload.",
+      );
+      setUploadPhase("idle");
     }
   };
+
+  const uploadButtonState: MorphingActionState = isUploadingOrOptimizing
+    ? "processing"
+    : uploadPhase === "completed"
+      ? "completed"
+      : "idle";
 
   const activePreviewUrl = localPreviewUrl ?? draftAvatar?.signedUrl ?? null;
 
@@ -185,7 +166,7 @@ export function AvatarCropUploader({
               <span>Select image (JPEG, PNG, WebP · max 5 MiB)</span>
               <input
                 accept="image/jpeg,image/png,image/webp"
-                disabled={busy || optimizing}
+                disabled={busy || isUploadingOrOptimizing}
                 onChange={handleSelectFile}
                 ref={fileInputRef}
                 type="file"
@@ -212,24 +193,29 @@ export function AvatarCropUploader({
             )}
 
             <div className="identity-studio__inline-actions">
-              {selectedFile && (
-                <button
-                  className="admin-action-button"
-                  disabled={busy || optimizing}
+              {(selectedFile || uploadPhase === "completed") && (
+                <MorphingActionButton
+                  completedLabel="Uploaded ✓"
+                  disabled={busy}
+                  idleLabel="Upload private draft"
                   onClick={handleUpload}
-                  type="button"
-                >
-                  {optimizing ? "Optimizing…" : "Upload private draft"}
-                </button>
+                  processingLabel={
+                    uploadPhase === "optimizing"
+                      ? "Optimizing profile picture"
+                      : "Uploading private draft"
+                  }
+                  state={uploadButtonState}
+                />
               )}
               {localPreviewUrl && (
                 <button
                   className="achievement-admin-text-button"
-                  disabled={busy || optimizing}
+                  disabled={busy || isUploadingOrOptimizing}
                   onClick={() => {
                     URL.revokeObjectURL(localPreviewUrl);
                     setLocalPreviewUrl(null);
                     setSelectedFile(null);
+                    setUploadPhase("idle");
                     if (fileInputRef.current) fileInputRef.current.value = "";
                   }}
                   type="button"
@@ -240,8 +226,11 @@ export function AvatarCropUploader({
               {draftAvatar && !selectedFile && (
                 <button
                   className="socials-admin__delete"
-                  disabled={busy || optimizing}
-                  onClick={onRemoveDraftAvatar}
+                  disabled={busy || isUploadingOrOptimizing}
+                  onClick={() => {
+                    setUploadPhase("idle");
+                    void onRemoveDraftAvatar();
+                  }}
                   type="button"
                 >
                   Remove draft image

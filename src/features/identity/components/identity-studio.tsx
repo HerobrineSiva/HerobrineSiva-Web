@@ -1,8 +1,12 @@
 "use client";
 
-import { useCallback, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import {
+  MorphingActionButton,
+  type MorphingActionState,
+} from "@/components/ui/morphing-action-button";
 import { FreshMfaConfirmation } from "@/features/auth/components/fresh-mfa-confirmation";
 import {
   ARCHIVE_COLOR_PRESETS,
@@ -173,6 +177,15 @@ function ReadyIdentityStudio({ data }: { data: IdentityStudioReadyData }) {
   } | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [confirmingPublish, setConfirmingPublish] = useState(false);
+  const [saveState, setSaveState] = useState<MorphingActionState>("idle");
+
+  useEffect(() => {
+    if (saveState !== "completed") return;
+    const timeout = window.setTimeout(() => {
+      setSaveState("idle");
+    }, 2000);
+    return () => window.clearTimeout(timeout);
+  }, [saveState]);
 
   const draftConfig = history.present;
 
@@ -281,6 +294,7 @@ function ReadyIdentityStudio({ data }: { data: IdentityStudioReadyData }) {
   const handleSaveDraft = () => {
     setFieldErrors({});
     setFeedback(null);
+    setSaveState("processing");
     startSave(async () => {
       const submittedConfig = draftConfig;
       try {
@@ -299,15 +313,18 @@ function ReadyIdentityStudio({ data }: { data: IdentityStudioReadyData }) {
           if (typeof result.draftVersion === "number") {
             setDraftVersion(result.draftVersion);
           }
+          setSaveState("completed");
           setFeedback({ kind: "success", text: result.message });
           router.refresh();
         } else {
+          setSaveState("idle");
           setFieldErrors(
             result.status === "invalid" ? (result.fieldErrors ?? {}) : {},
           );
           setFeedback({ kind: "error", text: result.message });
         }
       } catch {
+        setSaveState("idle");
         setFeedback({
           kind: "error",
           text: "Draft could not be saved because the request failed. Your editor changes are still available; retry saving.",
@@ -442,7 +459,6 @@ function ReadyIdentityStudio({ data }: { data: IdentityStudioReadyData }) {
         if (result.publishedAt !== undefined) {
           setPublishedAt(result.publishedAt);
         }
-        setConfirmingPublish(false);
         setFeedback({ kind: "success", text: result.message });
         router.refresh();
         return { success: true, message: result.message };
@@ -525,14 +541,15 @@ function ReadyIdentityStudio({ data }: { data: IdentityStudioReadyData }) {
           >
             Reset to published
           </button>
-          <button
-            className="admin-action-button admin-action-button--ghost"
+          <MorphingActionButton
+            completedLabel="Saved ✓"
             disabled={saving}
+            idleLabel="Save draft"
             onClick={handleSaveDraft}
-            type="button"
-          >
-            {saving ? "Saving…" : "Save draft"}
-          </button>
+            processingLabel="Saving draft"
+            state={saving ? "processing" : saveState}
+            variant="ghost"
+          />
           <button
             className="admin-action-button"
             disabled={saving || confirmingPublish}
@@ -559,6 +576,7 @@ function ReadyIdentityStudio({ data }: { data: IdentityStudioReadyData }) {
 
       {confirmingPublish && (
         <FreshMfaConfirmation
+          confirmCompletedLabel="Published ✓"
           description="Publishing updates the live public /profile page, promotes any draft profile picture to public visibility, and records a new published version. Confirm with a fresh 6-digit TOTP code."
           onCancel={() => setConfirmingPublish(false)}
           onConfirm={confirmPublish}
