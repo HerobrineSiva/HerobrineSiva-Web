@@ -6794,3 +6794,64 @@ body {
 		opacity: 0.72;
 	}
 }
+
+
+/* Consistent tactile feedback for interactive controls across every archive route. */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+	transform-origin: center;
+	transition:
+		transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+		box-shadow 180ms ease,
+		filter 180ms ease;
+	-webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	button:not(:disabled):hover,
+	[role="button"]:not([aria-disabled="true"]):hover {
+		filter: brightness(1.08);
+		transform: translateY(-1px);
+	}
+
+	button:not(:disabled):active,
+	[role="button"]:not([aria-disabled="true"]):active {
+		filter: brightness(0.96);
+		transform: translateY(0) scale(0.98);
+	}
+}
+
+@media (hover: none) {
+	button:not(:disabled):active,
+	[role="button"]:not([aria-disabled="true"]):active {
+		filter: brightness(0.96);
+		transform: scale(0.97);
+	}
+}
+
+button:focus-visible,
+[role="button"]:focus-visible {
+	outline: 2px solid var(--archive-gold);
+	outline-offset: 3px;
+}
+
+.achievement-admin-field input[type="file"]::file-selector-button {
+	margin-inline-end: 0.75rem;
+	padding: 0.55rem 0.8rem;
+	border: 1px solid rgb(181 155 98 / 42%);
+	background: rgb(53 93 70 / 16%);
+	color: var(--archive-ink);
+	font: inherit;
+	cursor: pointer;
+	transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.achievement-admin-field input[type="file"]::file-selector-button:hover {
+	border-color: var(--archive-gold);
+	background: rgb(53 93 70 / 28%);
+}
+
+.achievement-admin-field input[type="file"]::file-selector-button:active {
+	transform: scale(0.97);
+}
+
