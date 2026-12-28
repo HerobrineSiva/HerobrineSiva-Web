@@ -20,6 +20,7 @@ import {
   projectVisibilityValues,
 } from "@/features/projects/server/validation";
 import type { ProjectCategoryKey } from "@/features/projects/types";
+import { MorphingActionButton } from "@/components/ui/morphing-action-button";
 
 const initialState: ProjectActionResult | null = null;
 
@@ -478,38 +479,36 @@ function ProjectEditor({
       )}
 
       <div className="achievement-admin-form__actions">
-        <button
-          className="admin-action-button admin-action-button--ghost"
-          disabled={pending}
+        <MorphingActionButton
+          completedLabel="Draft saved ✓"
+          idleLabel="Save as draft"
           name="publicationState"
+          processingLabel="Saving project"
+          state={pending ? "processing" : state?.status === "success" ? "completed" : "idle"}
           type="submit"
           value="draft"
-        >
-          {pending ? "Saving…" : "Save as draft"}
-        </button>
-        <button
-          className="admin-action-button"
-          disabled={pending}
+          variant="ghost"
+        />
+        <MorphingActionButton
+          completedLabel="Project saved ✓"
+          idleLabel={record?.publicationState === "published" ? "Save & publish" : "Publish project"}
           name="publicationState"
           onClick={() => setVisibility("public")}
+          processingLabel="Publishing project"
+          state={pending ? "processing" : state?.status === "success" ? "completed" : "idle"}
           type="submit"
           value="published"
-        >
-          {pending
-            ? "Saving…"
-            : record?.publicationState === "published"
-              ? "Save & publish"
-              : "Publish project"}
-        </button>
-        <button
-          className="admin-action-button admin-action-button--ghost"
-          disabled={pending}
+        />
+        <MorphingActionButton
+          completedLabel="Archived ✓"
+          idleLabel="Save as archived"
           name="publicationState"
+          processingLabel="Archiving project"
+          state={pending ? "processing" : state?.status === "success" ? "completed" : "idle"}
           type="submit"
           value="archived"
-        >
-          {pending ? "Saving…" : "Save as archived"}
-        </button>
+          variant="ghost"
+        />
         {onCancel && (
           <button
             className="admin-action-button admin-action-button--ghost"
