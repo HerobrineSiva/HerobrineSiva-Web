@@ -8,6 +8,7 @@ import {
   type HallOfFameActionResult,
 } from "@/features/hall-of-fame/server/actions";
 import type { HallOfFameAdminPost } from "@/features/hall-of-fame/server/admin-repository";
+import { MorphingActionButton } from "@/components/ui/morphing-action-button";
 
 const initialState: HallOfFameActionResult | null = null;
 
@@ -197,24 +198,25 @@ export function HallOfFamePostEditor({
       )}
 
       <div className="achievement-admin-form__actions">
-        <button
-          className="admin-action-button admin-action-button--ghost"
-          disabled={pending}
+        <MorphingActionButton
+          completedLabel="Draft saved ✓"
+          idleLabel="Save as draft"
           name="publicationState"
+          processingLabel="Saving story"
+          state={pending ? "processing" : state?.status === "success" ? "completed" : "idle"}
           type="submit"
           value="draft"
-        >
-          {pending ? "Saving…" : "Save as draft"}
-        </button>
-        <button
-          className="admin-action-button"
-          disabled={pending}
+          variant="ghost"
+        />
+        <MorphingActionButton
+          completedLabel="Story saved ✓"
+          idleLabel={post?.publicationState === "published" ? "Save & publish" : "Publish post"}
           name="publicationState"
+          processingLabel="Publishing story"
+          state={pending ? "processing" : state?.status === "success" ? "completed" : "idle"}
           type="submit"
           value="published"
-        >
-          {pending ? "Saving…" : post?.publicationState === "published" ? "Save & publish" : "Publish post"}
-        </button>
+        />
       </div>
       <p aria-live="polite" className="admin-visually-hidden" role="status">
         {pending ? "Saving Hall of Fame post" : ""}
