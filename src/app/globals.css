@@ -6797,7 +6797,7 @@ body {
 
 
 /* Consistent tactile feedback for interactive controls across every archive route. */
-button:not(:disabled),
+button:not(:disabled):not(.morph-btn),
 [role="button"]:not([aria-disabled="true"]) {
 	transform-origin: center;
 	transition:
@@ -6808,13 +6808,13 @@ button:not(:disabled),
 }
 
 @media (hover: hover) and (pointer: fine) {
-	button:not(:disabled):hover,
+	button:not(:disabled):not(.morph-btn):hover,
 	[role="button"]:not([aria-disabled="true"]):hover {
 		filter: brightness(1.08);
 		transform: translateY(-1px);
 	}
 
-	button:not(:disabled):active,
+	button:not(:disabled):not(.morph-btn):active,
 	[role="button"]:not([aria-disabled="true"]):active {
 		filter: brightness(0.96);
 		transform: translateY(0) scale(0.98);
@@ -6822,7 +6822,7 @@ button:not(:disabled),
 }
 
 @media (hover: none) {
-	button:not(:disabled):active,
+	button:not(:disabled):not(.morph-btn):active,
 	[role="button"]:not([aria-disabled="true"]):active {
 		filter: brightness(0.96);
 		transform: scale(0.97);
