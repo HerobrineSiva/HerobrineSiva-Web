@@ -17,6 +17,8 @@ export type MorphingActionButtonProps = {
   onClick?: () => void;
   className?: string;
   ariaLabel?: string;
+  name?: string;
+  value?: string;
 };
 
 export function MorphingActionButton({
@@ -31,6 +33,8 @@ export function MorphingActionButton({
   onClick,
   className,
   ariaLabel,
+  name,
+  value,
 }: MorphingActionButtonProps) {
   const isProcessing = state === "processing";
   const isCompleted = state === "completed";
@@ -72,9 +76,11 @@ export function MorphingActionButton({
             : "none"
         }
         disabled={disabled || isProcessing || isCompleted}
+        name={name}
         onClick={onClick}
         style={trackStyle}
         type={type}
+        value={value}
       >
         <span className="morph-btn__label" aria-hidden={isProcessing}>
           {activeText}
