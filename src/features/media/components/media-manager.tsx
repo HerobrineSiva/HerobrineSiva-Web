@@ -15,6 +15,7 @@ import {
 import { mediaVisibilityStates } from "@/features/media/server/validation";
 import type { MediaState, MediaVisibility } from "@/services/storage/server";
 import { filterAndSortMedia } from "@/features/media/components/media-filters";
+import { MorphingActionButton } from "@/components/ui/morphing-action-button";
 
 const initialActionState: MediaActionState = { status: "idle" };
 const mediaStates: readonly MediaState[] = ["pending", "ready", "quarantined"];
@@ -122,13 +123,14 @@ function MediaUploadForm({
           </p>
         )}
         <div className="achievement-admin-form__actions">
-          <button
-            className="admin-action-button"
-            disabled={pending || state.status === "success"}
+          <MorphingActionButton
+            completedLabel="Uploaded ✓"
+            disabled={state.status === "success"}
+            idleLabel="Upload file"
+            processingLabel="Uploading media"
+            state={pending ? "processing" : state.status === "success" ? "completed" : "idle"}
             type="submit"
-          >
-            {pending ? "Uploading media…" : state.status === "success" ? "Uploaded" : "Upload file"}
-          </button>
+          />
           {state.status === "success" && (
             <button
               className="admin-action-button admin-action-button--ghost"
