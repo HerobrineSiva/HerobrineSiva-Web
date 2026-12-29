@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const configuration = vi.hoisted(() => ({
   cookieSecret: "i".repeat(32) as string | null,
-  authState: { status: "anonymous" } as Record<string, any>,
+  authState: {
+    status: "unauthenticated",
+  } as import("@/features/auth/types").AuthState,
 }));
 
 vi.mock("@/features/visitor-intelligence/server/service-client", () => ({
@@ -36,25 +38,29 @@ function request(cookie: string, origin = "http://localhost:3000") {
 describe("Visitor identity bootstrap", () => {
   beforeEach(() => {
     configuration.cookieSecret = "i".repeat(32);
-    configuration.authState = { status: "anonymous" };
+    configuration.authState = { status: "unauthenticated" };
   });
 
   it("does not initialize or record an owner or admin browser", async () => {
-    for (const role of ["owner", "admin"]) {
+    for (const role of ["owner", "admin"] as const) {
       configuration.authState = {
         status: "authenticated",
-        session: { role },
+        session: {
+          subject: "test-owner",
+          role,
+          expiresAt: "2099-01-01T00:00:00.000Z",
+        },
       };
-      const response = await POST(request(`${VISITOR_CONSENT_COOKIE}=accepted`));
+      const response = await POST(
+        request(`${VISITOR_CONSENT_COOKIE}=accepted`),
+      );
       expect(response.status).toBe(204);
       expect(response.cookies.get(VISITOR_ID_COOKIE)).toBeUndefined();
     }
   });
 
   it("issues a signed, HttpOnly visitor cookie for the default first-visit preference", async () => {
-    const response = await POST(
-      request(`${VISITOR_CONSENT_COOKIE}=accepted`),
-    );
+    const response = await POST(request(`${VISITOR_CONSENT_COOKIE}=accepted`));
     const visitorCookie = response.cookies.get(VISITOR_ID_COOKIE);
 
     expect(response.status).toBe(200);
@@ -62,10 +68,7 @@ describe("Visitor identity bootstrap", () => {
     expect(visitorCookie?.httpOnly).toBe(true);
     expect(visitorCookie?.sameSite).toBe("lax");
     expect(
-      signVisitorCookie(
-        "visitor",
-        visitorCookie?.value?.split(".")[0] ?? "",
-      ),
+      signVisitorCookie("visitor", visitorCookie?.value?.split(".")[0] ?? ""),
     ).toBe(visitorCookie?.value);
   });
 
@@ -84,17 +87,12 @@ describe("Visitor identity bootstrap", () => {
     expect(newVisitor.status).toBe(200);
     expect(newVisitor.cookies.get(VISITOR_ID_COOKIE)?.value).toBeTruthy();
 
-    const declined = await POST(
-      request(`${VISITOR_CONSENT_COOKIE}=declined`),
-    );
+    const declined = await POST(request(`${VISITOR_CONSENT_COOKIE}=declined`));
     expect(declined.status).toBe(204);
     expect(declined.cookies.get(VISITOR_ID_COOKIE)).toBeUndefined();
 
     const crossOrigin = await POST(
-      request(
-        `${VISITOR_CONSENT_COOKIE}=accepted`,
-        "https://attacker.example",
-      ),
+      request(`${VISITOR_CONSENT_COOKIE}=accepted`, "https://attacker.example"),
     );
     expect(crossOrigin.status).toBe(403);
     expect(crossOrigin.cookies.get(VISITOR_ID_COOKIE)).toBeUndefined();
@@ -103,9 +101,7 @@ describe("Visitor identity bootstrap", () => {
   it("fails closed with 503 when the visitor cookie signing secret is unavailable", async () => {
     configuration.cookieSecret = null;
 
-    const response = await POST(
-      request(`${VISITOR_CONSENT_COOKIE}=accepted`),
-    );
+    const response = await POST(request(`${VISITOR_CONSENT_COOKIE}=accepted`));
 
     expect(response.status).toBe(503);
     expect(response.headers.get("cache-control")).toBe("no-store");
