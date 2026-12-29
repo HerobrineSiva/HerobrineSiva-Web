@@ -5,7 +5,9 @@ import {
   type PublicArchiveQueryResult,
 } from "@/services/database/public-archive";
 
-const BASE_URL = "https://herobrinesiva-web.vercel.app";
+const BASE_URL = (
+  process.env.SITE_URL ?? "https://herobrinesiva.me"
+).replace(/\/+$/, "");
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export const dynamic = "force-dynamic";
