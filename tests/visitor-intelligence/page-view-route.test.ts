@@ -3,12 +3,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const collaborators = vi.hoisted(() => ({
   client: null as unknown,
   retentionDays: vi.fn(() => 180),
+  authState: { status: "unauthenticated" } as unknown,
 }));
 
 vi.mock("@/features/visitor-intelligence/server/service-client", () => ({
   getVisitorCookieSecret: () => "x".repeat(32),
   getVisitorRetentionDays: collaborators.retentionDays,
   getVisitorServiceClient: () => collaborators.client,
+}));
+
+vi.mock("@/features/auth/server/provider", () => ({
+  getAuthState: () => collaborators.authState,
 }));
 
 import { NextRequest } from "next/server";
@@ -284,6 +289,7 @@ beforeEach(() => {
   requestNumber = 0;
   const memory = createMemoryClient();
   collaborators.client = memory.client;
+  collaborators.authState = { status: "unauthenticated" };
   collaborators.retentionDays.mockClear();
   activeState = memory.state;
 });
@@ -291,6 +297,26 @@ beforeEach(() => {
 let activeState: ReturnType<typeof createMemoryClient>["state"];
 
 describe("Visitor page-view ingestion", () => {
+  it.each(["owner", "admin"] as const)(
+    "does not record page views for a privileged %s session",
+    async (role) => {
+      collaborators.authState = {
+        status: "authenticated",
+        session: { role },
+      };
+
+      const response = await POST(
+        request({ path: "/", title: "Home" }),
+      );
+
+      expect(response.status).toBe(204);
+      expect(activeState.visitor).toBeNull();
+      expect(activeState.sessions.size).toBe(0);
+      expect(activeState.pageViews).toHaveLength(0);
+      expect(activeState.retentionRuns).toBe(0);
+    },
+  );
+
   it("creates a signed visitor identity, session, and ordered page view after consent", async () => {
     const response = await POST(
       request({ path: "/projects", title: "Alex@example.com — private" }),
