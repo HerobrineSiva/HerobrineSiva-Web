@@ -8,10 +8,18 @@ import {
 } from "@/features/visitor-intelligence/server/cookies";
 import { getVisitorCookieSecret } from "@/features/visitor-intelligence/server/service-client";
 import { isSameOrigin } from "@/features/visitor-intelligence/server/request-security";
+import { getAuthState } from "@/features/auth/server/provider";
 
 export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
+  const authState = await getAuthState();
+  if (
+    (authState.status === "authenticated" || authState.status === "mfa_required") &&
+    (authState.session.role === "owner" || authState.session.role === "admin")
+  ) {
+    return new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+  }
   if (!isSameOrigin(request)) {
     return NextResponse.json({ status: "forbidden" }, { status: 403 });
   }
