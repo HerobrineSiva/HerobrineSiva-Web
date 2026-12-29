@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { getAuthState } from "@/features/auth/server/provider";
 import {
   clearVisitorCookies,
   getVerifiedCookie,
@@ -58,6 +59,16 @@ function deletionResponse(status: number) {
 }
 
 export async function POST(request: NextRequest) {
+  const authState = await getAuthState();
+  if (
+    (authState.status === "authenticated" || authState.status === "mfa_required") &&
+    (authState.session.role === "owner" || authState.session.role === "admin")
+  ) {
+    return new NextResponse(null, {
+      status: 204,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
   if (!isSameOrigin(request)) {
     return NextResponse.json({ status: "forbidden" }, { status: 403 });
   }
