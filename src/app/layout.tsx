@@ -71,9 +71,10 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const authState = await getAuthState();
-  const isPrivileged =
-    authState.status === "authenticated" &&
+  const hasPrivilegedIdentity =
+    (authState.status === "authenticated" || authState.status === "mfa_required") &&
     (authState.session.role === "owner" || authState.session.role === "admin");
+  const isPrivileged = authState.status === "authenticated" && hasPrivilegedIdentity;
   const ownerNavigationState =
     authState.status === "mfa_required" &&
     (authState.session.role === "owner" || authState.session.role === "admin")
@@ -102,7 +103,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             }
           />
           {children}
-          <VisitorAnalytics />
+          {!hasPrivilegedIdentity && <VisitorAnalytics />}
         </div>
       </body>
     </html>
