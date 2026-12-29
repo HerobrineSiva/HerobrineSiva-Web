@@ -2,10 +2,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const configuration = vi.hoisted(() => ({
   cookieSecret: "i".repeat(32) as string | null,
+  authState: { status: "anonymous" } as Record<string, any>,
 }));
 
 vi.mock("@/features/visitor-intelligence/server/service-client", () => ({
   getVisitorCookieSecret: () => configuration.cookieSecret,
+}));
+
+vi.mock("@/features/auth/server/provider", () => ({
+  getAuthState: async () => configuration.authState,
 }));
 
 import { NextRequest } from "next/server";
@@ -31,6 +36,19 @@ function request(cookie: string, origin = "http://localhost:3000") {
 describe("Visitor identity bootstrap", () => {
   beforeEach(() => {
     configuration.cookieSecret = "i".repeat(32);
+    configuration.authState = { status: "anonymous" };
+  });
+
+  it("does not initialize or record an owner or admin browser", async () => {
+    for (const role of ["owner", "admin"]) {
+      configuration.authState = {
+        status: "authenticated",
+        session: { role },
+      };
+      const response = await POST(request(`${VISITOR_CONSENT_COOKIE}=accepted`));
+      expect(response.status).toBe(204);
+      expect(response.cookies.get(VISITOR_ID_COOKIE)).toBeUndefined();
+    }
   });
 
   it("issues a signed, HttpOnly visitor cookie for the default first-visit preference", async () => {
