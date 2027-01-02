@@ -20,6 +20,9 @@ export async function generateMetadata({
       ? `${project.title} — Projects — HEROBRINE — THE LEGACY ARCHIVE`
       : "Project not found — HEROBRINE — THE LEGACY ARCHIVE",
     description: project?.summary,
+    ...(project ? {
+      alternates: { canonical: `/projects/${encodeURIComponent(slug)}` },
+    } : {}),
   };
 }
 

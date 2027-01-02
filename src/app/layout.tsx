@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { SITE_URL } from "@/lib/site-config";
 import { SiteHeader } from "@/components/site-shell/site-header";
 import { getAuthState } from "@/features/auth/server/provider";
 import { VisitorAnalytics } from "@/features/visitor-intelligence/components/visitor-analytics";
 import "./globals.css";
 
-const siteUrl = "https://herobrinesiva-web.vercel.app";
+const siteUrl = SITE_URL;
 
 const personStructuredData = {
   "@context": "https://schema.org",

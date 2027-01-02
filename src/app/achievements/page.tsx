@@ -3,6 +3,7 @@ import { AchievementArchive } from "@/features/achievements/components/achieveme
 
 export const metadata: Metadata = {
   title: "Achievements — HEROBRINE — THE LEGACY ARCHIVE",
+  alternates: { canonical: "/achievements" },
   description:
     "A verified archive of achievements and evidence in HerobrineSiva's journey.",
 };

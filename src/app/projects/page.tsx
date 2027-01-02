@@ -8,6 +8,7 @@ export const revalidate = 0;
 
 export const metadata: Metadata = {
   title: "Projects — HEROBRINE — THE LEGACY ARCHIVE",
+  alternates: { canonical: "/projects" },
   description:
     "A growing collection of things built, explored, and learned by HerobrineSiva.",
 };

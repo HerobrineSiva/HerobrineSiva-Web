@@ -8,6 +8,7 @@ export const revalidate = 0;
 
 export const metadata: Metadata = {
   title: "Hall of Fame — HEROBRINE — THE LEGACY ARCHIVE",
+  alternates: { canonical: "/hall-of-fame" },
   description:
     "A personal collection of photographs, achievements, experiences, and moments worth remembering.",
 };

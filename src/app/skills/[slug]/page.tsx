@@ -13,6 +13,9 @@ export async function generateMetadata({ params }: SkillRouteProps): Promise<Met
   const skill = result.status === "ready" ? result.skill : null;
 
   return {
+    ...(skill ? {
+      alternates: { canonical: `/skills/${encodeURIComponent(slug)}` },
+    } : {}),
     title: skill
       ? `${skill.title} — Skills — HEROBRINE — THE LEGACY ARCHIVE`
       : result.status === "error" || result.status === "unavailable"

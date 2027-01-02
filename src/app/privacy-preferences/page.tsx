@@ -9,6 +9,10 @@ import styles from "./privacy-preferences-page.module.css";
 
 export const metadata: Metadata = {
   title: "Privacy Preferences — HEROBRINE — THE LEGACY ARCHIVE",
+  robots: {
+    index: false,
+    follow: false,
+  },
   description:
     "Manage optional first-party visitor analytics, account linking, and history deletion preferences.",
 };

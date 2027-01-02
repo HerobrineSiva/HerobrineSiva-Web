@@ -26,6 +26,7 @@ export async function generateMetadata({
   return {
     title: `${result.certificate.title} — Certificates — HEROBRINE — THE LEGACY ARCHIVE`,
     description: result.certificate.description,
+    alternates: { canonical: `/certificates/${encodeURIComponent(slug)}` },
   };
 }
 

@@ -1,13 +1,12 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/site-config";
 import { getPublicKnowledgeTree } from "@/features/knowledge/server/public-repository";
 import {
   listPublicArchiveRecords,
   type PublicArchiveQueryResult,
 } from "@/services/database/public-archive";
 
-const BASE_URL = (
-  process.env.SITE_URL ?? "https://herobrinesiva.me"
-).replace(/\/+$/, "");
+const BASE_URL = SITE_URL;
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export const dynamic = "force-dynamic";
@@ -82,6 +81,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/projects`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${BASE_URL}/skills`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${BASE_URL}/knowledge`, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${BASE_URL}/profile`, changeFrequency: "monthly", priority: 0.6 },
     {
       url: `${BASE_URL}/certificates`,
       changeFrequency: "monthly",

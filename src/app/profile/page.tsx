@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/profile" },
   title: "PROFILE — HEROBRINE — THE LEGACY ARCHIVE",
 };
 

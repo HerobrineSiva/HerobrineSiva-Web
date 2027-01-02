@@ -7,6 +7,7 @@ import {
 
 export const metadata: Metadata = {
   title: "Skills — HEROBRINE — THE LEGACY ARCHIVE",
+  alternates: { canonical: "/skills" },
   description:
     "A verified archive of capabilities and their connected records in HerobrineSiva's journey.",
 };

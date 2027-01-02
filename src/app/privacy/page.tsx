@@ -4,6 +4,7 @@ import styles from "@/app/privacy/privacy-page.module.css";
 
 export const metadata: Metadata = {
   title: "Privacy Notice — HEROBRINE — THE LEGACY ARCHIVE",
+  alternates: { canonical: "/privacy" },
   description:
     "Privacy information and controls for optional first-party visitor analytics.",
 };

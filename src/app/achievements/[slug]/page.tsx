@@ -14,6 +14,9 @@ export async function generateMetadata({ params }: AchievementRouteProps): Promi
       ? `${achievement.title} — Achievements — HEROBRINE — THE LEGACY ARCHIVE`
       : "Achievement not found — HEROBRINE — THE LEGACY ARCHIVE",
     description: achievement?.shortDescription,
+    ...(achievement ? {
+      alternates: { canonical: `/achievements/${encodeURIComponent(slug)}` },
+    } : {}),
   };
 }
 
